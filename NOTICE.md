@@ -13,7 +13,7 @@ Only the extractor source was used. This repository does not contain Atlas `.eft
 - Tasks: <https://json.tarkov.dev/regular/tasks>
 - Russian translations: <https://json.tarkov.dev/regular/tasks_ru>
 
-Source hashes and HTTP timestamps are recorded in `data/report.json`.
+Source hashes and HTTP timestamps are recorded in each published report JSON.
 
 ## SPT
 

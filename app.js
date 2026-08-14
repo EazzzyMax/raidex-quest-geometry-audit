@@ -1,9 +1,23 @@
-const state = { data: null };
+const REPORTS = {
+  shoreline: "data/report.json",
+  factory: "data/factory-report.json",
+  customs: "data/customs-report.json",
+};
+const requestedMap = new URLSearchParams(window.location.search).get("map") || "shoreline";
+const state = { data: null, map: REPORTS[requestedMap] ? requestedMap : "shoreline" };
 
 const $ = (selector) => document.querySelector(selector);
 const escapeText = (value) => String(value ?? "");
 const normalize = (value) => escapeText(value).toLocaleLowerCase("ru-RU");
 const fmt = new Intl.NumberFormat("ru-RU");
+const pluralRu = (value, one, few, many) => {
+  const mod100 = Math.abs(value) % 100;
+  const mod10 = mod100 % 10;
+  if (mod100 > 10 && mod100 < 20) return many;
+  if (mod10 === 1) return one;
+  if (mod10 >= 2 && mod10 <= 4) return few;
+  return many;
+};
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -54,6 +68,24 @@ function objectiveSearchText(row) {
 }
 
 function renderSummary(data) {
+  const map = data.map;
+  document.title = `Raidex — аудит координат квестов ${map.genitive}`;
+  $("#page-description").setAttribute("content", `Сравнение координат квестов карты «${map.name}»: текущий EFT, Tarkov.dev, SPT и исторический снимок Raidex.`);
+  $("#page-eyebrow").textContent = `FIELD AUDIT · ${map.nameEn.toUpperCase()} · EFT 1.1`;
+  $("#page-title").textContent = `Что на самом деле осталось от координат квестов на ${map.locative}`;
+  $("#verdict-heading").textContent = `Где заканчиваются данные Tarkov.dev по карте «${map.name}»`;
+  $("#tasks-heading").textContent = `Все квесты, связанные с картой «${map.name}»`;
+  $("#tasks-intro").textContent = `Включены ${data.summary.currentTarkovDevTasks} квестов, которые сейчас признаёт Tarkov.dev, и ${data.summary.recoveredTaskBindings} квестов, чья привязка к карте восстанавливается другими источниками.`;
+  $("#map-scope-option").textContent = `Цели на ${map.locative}`;
+  $("#trigger-search").placeholder = `Например, event_ или ${map.atlasSlug}_`;
+  $("#limitations-copy").textContent = `Unity-сцена знает точную геометрию триггера, но не содержит полного актуального серверного каталога заданий. SPT заморожен на старой версии EFT и здесь используется только как ID-мост. ${data.summary.gameOnlyTriggerIds} оставшихся trigger ID нельзя автоматически приписывать квестам без нового независимого ключа.`;
+  $("#footer-label").textContent = `Raidex · ${map.nameEn} quest geometry audit`;
+  $("#source-json-link").href = REPORTS[state.map];
+  document.querySelectorAll("[data-map-link]").forEach((link) => {
+    link.classList.toggle("is-active", link.dataset.mapLink === state.map);
+    if (link.dataset.mapLink === state.map) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
   $("#verdict-copy").textContent = data.verdict;
   $("#audit-status").textContent = data.safety.passed ? "PASS" : "FAIL";
   $("#audit-status").style.color = data.safety.passed ? "var(--green)" : "var(--red)";
@@ -63,7 +95,7 @@ function renderSummary(data) {
   const metrics = [
     [data.summary.tasksAudited, "квестов в полном аудите", ""],
     [data.summary.currentTarkovDevTasks, "из них сейчас признаёт Tarkov.dev", ""],
-    [data.summary.recoveredTaskBindings, "привязок к Берегу потеряно upstream", "metric--alert"],
+    [data.summary.recoveredTaskBindings, `привязок к карте «${map.name}» потеряно upstream`, "metric--alert"],
     [data.summary.gameTriggerRecords, "trigger-записи прочитано из текущей игры", ""],
     [data.summary.currentExactObjectives + data.summary.sptRestoredObjectives + data.summary.derivedObjectives, "целей получили геометрию текущей игры", ""],
   ];
@@ -76,21 +108,26 @@ function renderSummary(data) {
 
   const legacyDeltas = data.objectives.map((row) => row.delta.legacyToGame?.max).filter((value) => value !== undefined);
   const currentDeltas = data.objectives.map((row) => row.delta.tarkovDevToGame?.max).filter((value) => value !== undefined);
+  const currentMax = currentDeltas.length ? Math.max(...currentDeltas) : null;
   const findings = [
     {
       number: `${data.summary.currentTarkovDevTasks} → ${data.summary.tasksAudited}`,
       title: "Пропали целые привязки к карте",
-      body: `${data.summary.recoveredTaskBindings} квестов не входят в текущий список Shoreline от Tarkov.dev, хотя историческая схема и точные zone ID текущей игры подтверждают их связь с Берегом.`,
+      body: `${data.summary.recoveredTaskBindings} квестов не входят в текущий список ${map.nameEn} от Tarkov.dev, хотя историческая схема и точные zone ID текущей игры подтверждают их связь с картой «${map.name}».`,
     },
     {
       number: `${data.summary.currentExactObjectives} + ${data.summary.sptRestoredObjectives} + ${data.summary.derivedObjectives}`,
       title: "Три уровня уверенности",
-      body: `${data.summary.currentExactObjectives} целей совпали напрямую, ${data.summary.sptRestoredObjectives} восстановлены старым objectiveId→zoneId мостом и ${data.summary.derivedObjectives} — узкими, раскрытыми в строках правилами для новых целей 1.1.`,
+      body: `${data.summary.currentExactObjectives} ${pluralRu(data.summary.currentExactObjectives, "цель совпала", "цели совпали", "целей совпали")} напрямую, ${data.summary.sptRestoredObjectives} восстановлены старым objectiveId→zoneId мостом и ${data.summary.derivedObjectives} — узкими правилами. Нерешённых пространственных целей: ${data.summary.unresolvedObjectives}.`,
     },
     {
-      number: `${Math.max(...currentDeltas).toFixed(2)} м`,
-      title: "Текущие совпадения почти побитовые",
-      body: `Для всех ${currentDeltas.length} прямых совпадений максимальное расхождение центра Tarkov.dev и текущей Unity-сцены — ${Math.max(...currentDeltas).toFixed(2)} м. Исторический снимок совпал в пределах 5 м для ${legacyDeltas.filter((x) => x <= 5).length} из ${legacyDeltas.length} связанных целей.`,
+      number: currentMax === null ? "—" : `${currentMax.toFixed(2)} м`,
+      title: currentMax !== null && currentMax <= 5
+        ? "Текущие совпадения близки"
+        : "Часть точек заметно сместилась",
+      body: currentMax === null
+        ? "Прямых координатных совпадений для этой карты нет; вывод строится только на ID-связях и явно помеченных ограничениях."
+        : `${currentDeltas.filter((x) => x <= 5).length} из ${currentDeltas.length} прямых совпадений находятся в пределах 5 м; максимальное расхождение центра Tarkov.dev и текущей Unity-сцены — ${currentMax.toFixed(2)} м. Исторический снимок совпал в пределах 5 м для ${legacyDeltas.filter((x) => x <= 5).length} из ${legacyDeltas.length} связанных целей.`,
     },
   ];
   const holder = $("#findings");
@@ -138,14 +175,14 @@ function taskRow(row) {
   trader.append(node("span", "cell-title", row.trader || "—"), node("span", "cell-sub", `уровень ${row.minLevel}`));
 
   const tdev = node("td");
-  tdev.append(evidence(row.currentTarkovDevSaysShoreline ? "game_current" : "unresolved", row.currentTarkovDevSaysShoreline ? "Берег указан" : "Привязка потеряна"));
+  tdev.append(evidence(row.currentTarkovDevSaysMap ? "game_current" : "unresolved", row.currentTarkovDevSaysMap ? "Карта указана" : "Привязка потеряна"));
 
   const other = node("td");
-  if (row.currentGameBridgeSaysShoreline) other.append(node("span", "yes", "Текущая игра: да"));
-  if (row.legacySaysShoreline) other.append(node("span", "cell-sub", "Снимок Raidex: да"));
+  if (row.currentGameBridgeSaysMap) other.append(node("span", "yes", "Текущая игра: да"));
+  if (row.legacySaysMap) other.append(node("span", "cell-sub", "Снимок Raidex: да"));
 
   const counts = node("td");
-  counts.append(node("span", "cell-title", `${row.shorelineObjectiveCount} / ${row.objectiveCount}`), node("span", "cell-sub", "целей Берега / всего"));
+  counts.append(node("span", "cell-title", `${row.mapObjectiveCount} / ${row.objectiveCount}`), node("span", "cell-sub", `целей ${state.data.map.genitive} / всего`));
 
   const verdict = node("td");
   verdict.append(evidence(row.status, row.recoveredMapBinding ? "Восстановлена карта" : "В каталоге"));
@@ -176,14 +213,15 @@ function objectiveRow(row) {
   const tr = document.createElement("tr");
   tr.dataset.search = objectiveSearchText(row);
   tr.dataset.status = row.status;
-  tr.dataset.scope = row.shorelineRelevant ? "shoreline" : "other";
+  tr.dataset.scope = row.mapRelevant ? "map" : "other";
 
   const title = node("td");
   title.append(detailTitle(row.taskName, row.objective, `${row.taskId} / ${row.objectiveId}`));
 
   const type = node("td");
   type.append(node("span", "cell-title mono", row.type));
-  type.append(node("span", "cell-sub", row.shorelineRelevant ? "Берег" : (row.explicitMaps.join(", ") || "общая цель")));
+  type.append(node("span", "cell-sub", row.mapRelevant ? state.data.map.name : (row.explicitMaps.join(", ") || "общая цель")));
+  if (row.relevanceNote) type.append(node("span", "cell-code", row.relevanceNote));
 
   const tdev = node("td");
   if (row.tarkovDev.zoneIds.length) {
@@ -237,7 +275,7 @@ function renderObjectives(data) {
     tbody.querySelectorAll("tr").forEach((tr) => {
       const visible = (!query || tr.dataset.search.includes(query))
         && (status === "all" || tr.dataset.status === status)
-        && (scope === "all" || tr.dataset.scope === "shoreline");
+        && (scope === "all" || tr.dataset.scope === "map");
       tr.hidden = !visible;
       if (visible) shown += 1;
     });
@@ -304,7 +342,7 @@ function renderMethod(data) {
 
 async function init() {
   try {
-    const response = await fetch("data/report.json", { cache: "no-store" });
+    const response = await fetch(REPORTS[state.map], { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     state.data = await response.json();
     renderSummary(state.data);
@@ -314,7 +352,7 @@ async function init() {
     renderTriggers(state.data);
     renderMethod(state.data);
   } catch (error) {
-    $("#verdict-copy").textContent = `Отчёт не загрузился: ${error.message}. Откройте data/report.json или обновите страницу.`;
+    $("#verdict-copy").textContent = `Отчёт не загрузился: ${error.message}. Откройте JSON или обновите страницу.`;
     $("#audit-status").textContent = "ERROR";
     $("#audit-status").style.color = "var(--red)";
     console.error(error);

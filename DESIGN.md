@@ -33,6 +33,7 @@ Color is restrained: orange establishes Raidex identity; green/yellow/red/cyan a
 - Content width: 1280px maximum with fluid 24-40px gutters.
 - Narrative text remains narrower than data tables.
 - Summary is asymmetric: verdict and limitations dominate; compact evidence totals support them.
+- A compact map switch keeps Shoreline, Factory, and Customs reports in one consistent evidence surface.
 - Comparison tables are the primary artifact, not decorative cards.
 - On narrow screens, rows become labeled data blocks without horizontal page overflow.
 

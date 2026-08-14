@@ -10,7 +10,7 @@ Raidex's owner, technical collaborators, and Tarkov players who need to understa
 
 ## Product Purpose
 
-Publish a reproducible, plain-language audit of Shoreline quest geometry. The report must distinguish current Tarkov.dev data, exact game-scene trigger matches, guarded historical evidence, and unresolved gaps. Success means every relevant quest objective is visible in a searchable comparison table and every summary number can be traced to the underlying row.
+Publish a reproducible, plain-language audit of quest geometry for Shoreline, Factory, and Customs. Each report must distinguish current Tarkov.dev data, exact game-scene trigger matches, guarded historical evidence, and unresolved gaps. Success means every audited quest and objective is visible in searchable comparison tables and every summary number can be traced to the underlying row.
 
 ## Brand Personality
 

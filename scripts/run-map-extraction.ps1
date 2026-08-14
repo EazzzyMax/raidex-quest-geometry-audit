@@ -1,5 +1,7 @@
 [CmdletBinding()]
 param(
+    [ValidateSet('shoreline', 'factory_rework', 'customs')]
+    [string]$MapSlug = 'shoreline',
     [string]$EftRoot = 'C:\Battlestate Games\Escape from Tarkov',
     [string]$AtlasRoot,
     [string]$PythonExe,
@@ -53,9 +55,15 @@ $gameData = Join-Path $eftRootFull 'EscapeFromTarkov_Data'
 $atlasFull = Resolve-StrictPath $AtlasRoot
 $pythonFull = Resolve-StrictPath $PythonExe
 $privateFull = Resolve-StrictPath $PrivateOutDir
-$output = Join-Path $privateFull 'shoreline-gamedata.json'
+$mapNames = @{
+    shoreline = 'Shoreline'
+    factory_rework = 'Factory'
+    customs = 'Customs'
+}
+$mapDisplay = $mapNames[$MapSlug]
+$output = Join-Path $privateFull "$MapSlug-gamedata.json"
 $workspace = Join-Path $privateFull 'atlas-workspace'
-$auditDir = Join-Path $privateFull 'safety-audit'
+$auditDir = Join-Path $privateFull "safety-audit\$MapSlug"
 $eventLog = Join-Path $auditDir 'filesystem-events.json'
 $beforePath = Join-Path $auditDir 'eft-tree-before.json'
 $afterPath = Join-Path $auditDir 'eft-tree-after.json'
@@ -126,8 +134,8 @@ try {
     Assert-GameStopped
     $env:EFT_GAME_DATA = $gameData
     $env:EFT_TARKMAP_ROOT = $workspace
-    Write-Host '[extract] Reading Shoreline Unity scenes with Atlas...'
-    & $pythonFull $extractor shoreline "--out=$output"
+    Write-Host "[extract] Reading $mapDisplay Unity scenes with Atlas..."
+    & $pythonFull $extractor $MapSlug "--out=$output"
     $exitCode = $LASTEXITCODE
     if ($exitCode -ne 0) {
         throw "Atlas exited with code $exitCode"
@@ -159,6 +167,8 @@ $safe = ($recordedEvents.Count -eq 0 -and $metadataChanges.Count -eq 0 -and $exi
 
 $verdict = [ordered]@{
     safe = $safe
+    mapSlug = $MapSlug
+    mapName = $mapDisplay
     gameWasStopped = $true
     launchedOrAttachedToGame = $false
     atlasCommit = $atlasCommit
@@ -177,6 +187,6 @@ if (-not $safe) {
     throw "Safety verification failed: $($recordedEvents.Count) watcher event(s), $($metadataChanges.Count) metadata difference(s). EFT was not modified by policy; inspect $auditDir before any further action."
 }
 
-Write-Host "[safe] PASS - $($before.Count) EFT files unchanged; zero filesystem events."
+Write-Host "[safe] PASS - $mapDisplay; $($before.Count) EFT files unchanged; zero filesystem events."
 Write-Host "[out] $output"
 Write-Host "[verdict] $verdictPath"

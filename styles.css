@@ -43,6 +43,11 @@ code, .mono { font-family: "Cascadia Mono", Consolas, monospace; }
 .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; }
 .brand__mark { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--orange); color: var(--orange); font: 700 14px/1 "Cascadia Mono", monospace; }
 .brand__word { font: 800 20px/1 "Bahnschrift Condensed", "Arial Narrow", sans-serif; letter-spacing: .08em; }
+.map-switch { display: flex; border: 1px solid var(--line); }
+.map-switch a { min-height: 34px; display: inline-flex; align-items: center; padding: 0 10px; border-right: 1px solid var(--line); color: var(--muted); font-size: 13px; text-decoration: none; }
+.map-switch a:last-child { border-right: 0; }
+.map-switch a:hover { color: var(--ink); background: var(--raised); }
+.map-switch a.is-active { color: #111; background: var(--orange); font-weight: 700; }
 .masthead__nav { display: flex; gap: 22px; margin-left: auto; }
 .masthead__nav a, .source-link { color: var(--ink-2); text-decoration: none; font-size: 14px; }
 .masthead__nav a:hover, .source-link:hover { color: var(--ink); }
@@ -149,6 +154,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .noscript { position: fixed; inset: auto 20px 20px; z-index: 30; border: 1px solid var(--red); padding: 16px; background: var(--raised); }
 
 @media (max-width: 980px) {
+  .masthead__inner { gap: 16px; }
   .masthead__nav { display: none; }
   .source-link { margin-left: auto; }
   .hero { grid-template-columns: 1fr; gap: 36px; }
@@ -171,6 +177,9 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 620px) {
   .shell { width: min(100% - 28px, 1280px); }
   .masthead__inner { min-height: 56px; }
+  .brand__word, .source-link { display: none; }
+  .map-switch { margin-left: auto; }
+  .map-switch a { padding-inline: 8px; }
   .hero { min-height: auto; padding-block: 64px 48px; }
   h1 { font-size: 43px; }
   .summary-rail__inner, .safety-grid { grid-template-columns: 1fr; }

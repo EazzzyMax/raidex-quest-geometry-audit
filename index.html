@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Сравнение координат квестов Берега: текущий EFT, Tarkov.dev, SPT и исторический снимок Raidex.">
+  <meta id="page-description" name="description" content="Сравнение координат квестов: текущий EFT, Tarkov.dev, SPT и исторический снимок Raidex.">
   <title>Raidex — аудит координат квестов Берега</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -15,6 +15,11 @@
         <span class="brand__mark">RX</span>
         <span class="brand__word">RAIDEX</span>
       </a>
+      <nav class="map-switch" aria-label="Карта отчёта">
+        <a data-map-link="shoreline" href="?map=shoreline">Берег</a>
+        <a data-map-link="factory" href="?map=factory">Завод</a>
+        <a data-map-link="customs" href="?map=customs">Таможня</a>
+      </nav>
       <nav class="masthead__nav" aria-label="Разделы отчёта">
         <a href="#verdict">Вывод</a>
         <a href="#tasks">Квесты</a>
@@ -22,14 +27,14 @@
         <a href="#game-only">Триггеры</a>
         <a href="#method">Метод</a>
       </nav>
-      <a class="source-link" href="data/report.json">JSON</a>
+      <a class="source-link" id="source-json-link" href="data/report.json">JSON</a>
     </div>
   </header>
 
   <main id="report">
     <section class="hero shell" id="top" aria-labelledby="page-title">
       <div class="hero__copy">
-        <div class="eyebrow">FIELD AUDIT 01 · SHORELINE · EFT 1.1</div>
+        <div class="eyebrow" id="page-eyebrow">FIELD AUDIT · EFT 1.1</div>
         <h1 id="page-title">Что на самом деле осталось от координат квестов на Берегу</h1>
         <p class="lede" id="verdict-copy">Загрузка проверенных данных…</p>
         <div class="hero__actions">
@@ -52,7 +57,7 @@
       <div class="section-heading">
         <div>
           <div class="eyebrow">КРАТКИЙ ВЫВОД</div>
-          <h2>Проблема шире пропавших MS2000</h2>
+          <h2 id="verdict-heading">Проблема шире пропавших MS2000</h2>
         </div>
         <p>Три независимых слоя доказательств показывают, где заканчиваются актуальные данные Tarkov.dev и начинается восстановление.</p>
       </div>
@@ -75,9 +80,9 @@
       <div class="section-heading">
         <div>
           <div class="eyebrow">TABLE 01</div>
-          <h2>Все квесты, связанные с Берегом</h2>
+          <h2 id="tasks-heading">Все квесты, связанные с картой</h2>
         </div>
-        <p>Включены не только 67 квестов, которые сейчас признаёт Tarkov.dev, но и квесты, чья привязка к карте восстанавливается другими источниками.</p>
+        <p id="tasks-intro">Включены квесты Tarkov.dev и восстановленные привязки к карте.</p>
       </div>
       <div class="toolbar" data-for="tasks-table">
         <label class="search-field">
@@ -132,7 +137,7 @@
         <label class="select-field">
           <span>Область</span>
           <select id="objective-scope">
-            <option value="shoreline">Цели на Берегу</option>
+            <option id="map-scope-option" value="map">Цели на карте</option>
             <option value="all">Все цели этих квестов</option>
           </select>
         </label>
@@ -202,14 +207,14 @@
       </div>
       <div class="limitations">
         <h3>Что этот тест не доказывает</h3>
-        <p>Unity-сцена знает точную геометрию триггера, но не содержит полного актуального серверного каталога заданий. SPT заморожен на старой версии EFT и здесь используется только как ID-мост. 51 оставшийся trigger ID нельзя автоматически приписывать квестам без нового независимого ключа.</p>
+        <p id="limitations-copy">Unity-сцена знает точную геометрию триггера, но не содержит полного актуального серверного каталога заданий.</p>
       </div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="shell footer__inner">
-      <span>Raidex · Shoreline quest geometry audit</span>
+      <span id="footer-label">Raidex · quest geometry audit</span>
       <span id="footer-build">—</span>
     </div>
   </footer>
