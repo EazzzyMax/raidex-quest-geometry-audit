@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""Build the public, derived Shoreline comparison dataset.
+"""Build a public three-source quest-geometry completeness report.
 
-Raw Unity assets, Atlas gamedata, full SPT data, historical dumps and local paths stay in the
-ignored private directory. The public JSON contains only quest metadata, trigger identifiers,
-derived centers/extents and audit provenance required by the HTML report.
+The compared sources are deliberately kept distinct:
+
+1. current Tarkov.dev REST quest data;
+2. the tracked May 2026 Raidex/Tarkov.dev backup;
+3. raw quest triggers extracted by Atlas from the currently installed EFT client.
+
+Atlas is not treated as an independent quest catalogue: its public task builder consumes
+Tarkov.dev. Only the raw current-client scene triggers count as Atlas evidence here. A trigger is
+attached to an objective only when the current Tarkov.dev zone ID exactly equals its scene name.
+No SPT bridge, nearest-neighbour matching, or manual semantic rule contributes to source coverage.
 """
 
 from __future__ import annotations
@@ -45,151 +52,17 @@ MAPS = {
         "ids": {"56f40101d2720b2a4d8b45d6"},
     },
 }
+
 SPATIAL_TYPES = {"visit", "mark", "plantItem", "plantQuestItem"}
-STATUS_ORDER = {
-    "unresolved": 0,
-    "game_derived": 1,
-    "game_spt": 2,
-    "game_current": 3,
-    "tdev_possible": 4,
-    "rule_only": 5,
-    "other_map": 6,
-}
-
-# Four current 1.1 objectives were added after SPT's catalog froze. They remain derivable from the
-# current scene and current Tarkov.dev task structure. Each rule is deliberately narrow and is
-# exposed verbatim in the report rather than silently treated as an upstream fact.
-MANUAL_LINKS = {
-    "6a5de9b9fee6abb95244f018": {
-        "map": "shoreline",
-        "zone_ids": ["shoreline_car_artem"],
-        "reason": (
-            "Current objective says to mark Artyom's car; the same task's visit objective is at "
-            "the car and the current scene ships the colocated place trigger shoreline_car_artem."
-        ),
-        "method": "Семантика внутри одного квеста + совпадающий текущий триггер",
-    },
-    "6a6072ab2b1e6883ea9d9311": {
-        "map": "shoreline",
-        "zone_ids": ["ter_013_area_4"],
-        "reason": (
-            "The objective is the newly added fourth ambulance. The first three objective/trigger "
-            "pairs are ter_013_area_1..3 and the current scene ships the indexed sibling area_4."
-        ),
-        "method": "Индексированный соседний триггер внутри того же квеста",
-    },
-    "6a61fc7472fae1c698d421eb": {
-        "map": "shoreline",
-        "zone_ids": ["place_SIGNAL_01_1"],
-        "reason": (
-            "Ill-Wisher is the current rewrite of Signal - Part 1. Tarkov.dev still locates the "
-            "paired first visit objective at this exact current scene trigger."
-        ),
-        "method": "Парная текущая visit-цель после переработки квеста",
-    },
-    "6a61fc76ed2d982d9dea238d": {
-        "map": "shoreline",
-        "zone_ids": ["place_SIGNAL_01_2"],
-        "reason": (
-            "Ill-Wisher is the current rewrite of Signal - Part 1. Tarkov.dev still locates the "
-            "paired second visit objective at this exact current scene trigger."
-        ),
-        "method": "Парная текущая visit-цель после переработки квеста",
-    },
-    "6a576ccec23300f0309ab511": {
-        "map": "factory",
-        "zone_ids": ["factory_gas_leave_item"],
-        "reason": (
-            "Цель требует оставить газоанализатор в лаборатории Завода; текущая сцена содержит "
-            "однозначный place-item trigger factory_gas_leave_item."
-        ),
-        "method": "Типизированный trigger с точным назначением внутри того же помещения",
-    },
-    "6a56800fc1311a6bb4cecf9b": {
-        "map": "factory",
-        "zone_ids": ["factory_gas_visit_place"],
-        "reason": (
-            "Цель требует найти лабораторию с газоанализаторами; текущая сцена содержит "
-            "однозначный visit trigger factory_gas_visit_place."
-        ),
-        "method": "Типизированный trigger с точным назначением внутри того же помещения",
-    },
-    "675c0444db2b69f48942f37c": {
-        "map": "customs",
-        "zone_ids": [
-            "TerragroupBOX_1",
-            "TerragroupBOX_2",
-            "TerragroupBOX_3",
-            "TerragroupBOX_4",
-            "TerragroupBOX_5",
-            "TerragroupBOX_6",
-            "TerragroupBOX_7",
-        ],
-        "reason": (
-            "Текущая цель объединяет семь старых mark-условий в «пометить любой груз». "
-            "Сцена содержит все семь типизированных TerragroupBOX_1…7."
-        ),
-        "method": "Объединённая current-цель → полное одноимённое семейство текущих triggers",
-    },
-    "6a574fe188bf38e4f6c954f6": {
-        "map": "customs",
-        "zone_ids": ["TerragroupBOX_1_visit_place"],
-        "reason": "Первая visit-цель и текущий индексированный trigger BOX_1 совпадают по номеру и назначению.",
-        "method": "Индексированное семейство внутри одного квеста",
-    },
-    "6a574ff13e5804d879146872": {
-        "map": "customs",
-        "zone_ids": ["TerragroupBOX_2_visit_place"],
-        "reason": "Вторая visit-цель и текущий индексированный trigger BOX_2 совпадают по номеру и назначению.",
-        "method": "Индексированное семейство внутри одного квеста",
-    },
-    "6a574ff78f1b3fc8bdbb8755": {
-        "map": "customs",
-        "zone_ids": ["TerragroupBOX_3_visit_place"],
-        "reason": "Третья visit-цель и текущий индексированный trigger BOX_3 совпадают по номеру и назначению.",
-        "method": "Индексированное семейство внутри одного квеста",
-    },
-    "6a574ffc261a237f28375818": {
-        "map": "customs",
-        "zone_ids": ["TerragroupBOX_4_visit_place"],
-        "reason": "Четвёртая visit-цель и текущий индексированный trigger BOX_4 совпадают по номеру и назначению.",
-        "method": "Индексированное семейство внутри одного квеста",
-    },
-    "6a575000eddb07c675a2567c": {
-        "map": "customs",
-        "zone_ids": ["TerragroupBOX_5_visit_place"],
-        "reason": "Пятая visit-цель и текущий индексированный trigger BOX_5 совпадают по номеру и назначению.",
-        "method": "Индексированное семейство внутри одного квеста",
-    },
-    "6a575004d14917ff71ab6aec": {
-        "map": "customs",
-        "zone_ids": ["TerragroupBOX_6_visit_place"],
-        "reason": "Шестая visit-цель и текущий индексированный trigger BOX_6 совпадают по номеру и назначению.",
-        "method": "Индексированное семейство внутри одного квеста",
-    },
-    "6a57500b923ac62ea96d47aa": {
-        "map": "customs",
-        "zone_ids": ["TerragroupBOX_7_visit_place"],
-        "reason": "Седьмая visit-цель и текущий индексированный trigger BOX_7 совпадают по номеру и назначению.",
-        "method": "Индексированное семейство внутри одного квеста",
-    },
-    "6a5c10e883a51e292d11b976": {
-        "map": "customs",
-        "zone_ids": ["customs_medblock_leave_item"],
-        "reason": (
-            "Цель требует оставить шланг в медлаборатории Таможни; текущая сцена содержит "
-            "однозначный place-item trigger customs_medblock_leave_item."
-        ),
-        "method": "Типизированный trigger с точным назначением внутри того же помещения",
-    },
-}
-
-# The row remains in the full task table, but the objective is not counted as relevant to this map.
-# This prevents a task-level map from overriding an objective that explicitly names another map.
-MAP_RELEVANCE_EXCLUSIONS = {
-    ("factory", "6a6070549ba7daf0a3ca7ae9"): (
-        "Цель явно требует комнату Санитара на Лаборатории; task.map=Factory не делает её целью Завода."
-    ),
+PATTERN_LABELS = {
+    "all_three": "Есть во всех трёх",
+    "current_old": "Новая + старая",
+    "current_atlas": "Новая + Atlas",
+    "old_atlas": "Старая + Atlas",
+    "current_only": "Только новая",
+    "old_only": "Только старая",
+    "atlas_only": "Только Atlas",
+    "none": "Нет координат",
 }
 
 
@@ -198,9 +71,7 @@ def load_json(path: Path) -> Any:
 
 
 def values(value: Any) -> list[dict[str, Any]]:
-    if isinstance(value, dict):
-        return list(value.values())
-    return list(value or [])
+    return list(value.values()) if isinstance(value, dict) else list(value or [])
 
 
 def unique(items: Iterable[str | None]) -> list[str]:
@@ -209,105 +80,111 @@ def unique(items: Iterable[str | None]) -> list[str]:
 
 def rounded_pos(position: dict[str, Any] | list[Any] | None) -> list[float] | None:
     if isinstance(position, dict) and all(key in position for key in "xyz"):
-        return [round(float(position["x"]), 2), round(float(position["y"]), 2), round(float(position["z"]), 2)]
+        return [
+            round(float(position["x"]), 2),
+            round(float(position["y"]), 2),
+            round(float(position["z"]), 2),
+        ]
     if isinstance(position, list) and len(position) >= 3:
         return [round(float(position[0]), 2), round(float(position[1]), 2), round(float(position[2]), 2)]
     return None
 
 
+def unique_positions(points: Iterable[list[float] | None]) -> list[list[float]]:
+    seen: set[tuple[float, float, float]] = set()
+    result: list[list[float]] = []
+    for point in points:
+        if not point:
+            continue
+        key = (point[0], point[1], point[2])
+        if key not in seen:
+            seen.add(key)
+            result.append(point)
+    return result
+
+
 def game_unity_pos(viewer_position: list[Any]) -> list[float]:
-    # Atlas stores viewer = diag(-1,1,1) * Unity. The report compares everything in Unity world.
+    # Atlas stores viewer = diag(-1,1,1) * Unity. All comparisons use Unity world coordinates.
     return [round(-float(viewer_position[0]), 2), round(float(viewer_position[1]), 2), round(float(viewer_position[2]), 2)]
-
-
-def distance(left: list[float], right: list[float]) -> float:
-    return math.dist(left, right)
 
 
 def nearest_distances(source: list[list[float]], target: list[list[float]]) -> list[float]:
     if not source or not target:
         return []
-    return [min(distance(point, other) for other in target) for point in source]
+    return [min(math.dist(point, other) for other in target) for point in source]
 
 
 def delta_summary(source: list[list[float]], target: list[list[float]]) -> dict[str, float] | None:
     distances = nearest_distances(source, target)
     if not distances:
         return None
-    return {
-        "median": round(statistics.median(distances), 3),
-        "max": round(max(distances), 3),
-    }
+    return {"median": round(statistics.median(distances), 3), "max": round(max(distances), 3)}
 
 
-def spt_zone_ids(condition: Any) -> list[str]:
-    found: list[str] = []
-
-    def walk(value: Any) -> None:
-        if isinstance(value, dict):
-            for key in ("zoneId", "zoneIds"):
-                raw = value.get(key)
-                if isinstance(raw, str):
-                    found.append(raw)
-                elif isinstance(raw, list):
-                    found.extend(item for item in raw if isinstance(item, str))
-            if value.get("conditionType") in {"VisitPlace", "LaunchFlare"}:
-                raw = value.get("target")
-                candidates = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []
-                found.extend(
-                    item for item in candidates if isinstance(item, str) and len(item) != 24
-                )
-            for child in value.values():
-                walk(child)
-        elif isinstance(value, list):
-            for child in value:
-                walk(child)
-
-    walk(condition)
-    return unique(found)
-
-
-def spt_objectives(task: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
-    result: dict[str, dict[str, Any]] = {}
+def current_task_has_map(task: dict[str, Any] | None, map_ids: set[str]) -> bool:
     if not task:
-        return result
-    for bucket in (task.get("conditions") or {}).values():
-        if not isinstance(bucket, list):
-            continue
-        for condition in bucket:
-            if isinstance(condition, dict) and condition.get("id"):
-                result[condition["id"]] = condition
-    return result
-
-
-def legacy_objectives(task: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
-    return {row["id"]: row for row in (task or {}).get("objectives", []) if row.get("id")}
-
-
-def task_has_current_map(task: dict[str, Any], map_ids: set[str]) -> bool:
+        return False
     if task.get("map") in map_ids:
         return True
     for objective in task.get("objectives", []):
         if any(map_id in map_ids for map_id in (objective.get("maps") or [])):
             return True
-        if any(zone.get("map") in map_ids for zone in objective.get("zones", [])):
+        if any(zone.get("map") in map_ids for zone in (objective.get("zones") or [])):
             return True
-        if any(row.get("map") in map_ids for row in objective.get("possibleLocations", [])):
+        if any(location.get("map") in map_ids for location in (objective.get("possibleLocations") or [])):
             return True
     return False
 
 
-def task_has_legacy_map(task: dict[str, Any] | None, map_ids: set[str]) -> bool:
+def old_task_has_map(task: dict[str, Any] | None, map_ids: set[str]) -> bool:
     if not task:
         return False
     if (task.get("map") or {}).get("id") in map_ids:
         return True
     for objective in task.get("objectives", []):
-        if any((row or {}).get("id") in map_ids for row in objective.get("maps", [])):
+        if any((row or {}).get("id") in map_ids for row in (objective.get("maps") or [])):
             return True
-        if any((zone.get("map") or {}).get("id") in map_ids for zone in objective.get("zones", [])):
+        if any((zone.get("map") or {}).get("id") in map_ids for zone in (objective.get("zones") or [])):
             return True
     return False
+
+
+def current_objective_map_link(objective: dict[str, Any], map_ids: set[str]) -> bool:
+    return bool(
+        any(map_id in map_ids for map_id in (objective.get("maps") or []))
+        or any(zone.get("map") in map_ids for zone in (objective.get("zones") or []))
+        or any(location.get("map") in map_ids for location in (objective.get("possibleLocations") or []))
+    )
+
+
+def old_objective_map_link(objective: dict[str, Any], map_ids: set[str]) -> bool:
+    return bool(
+        any((row or {}).get("id") in map_ids for row in (objective.get("maps") or []))
+        or any((zone.get("map") or {}).get("id") in map_ids for zone in (objective.get("zones") or []))
+    )
+
+
+def objective_has_any_explicit_map(current: dict[str, Any], old: dict[str, Any]) -> bool:
+    return bool(
+        current.get("maps")
+        or current.get("zones")
+        or current.get("possibleLocations")
+        or old.get("maps")
+        or old.get("zones")
+    )
+
+
+def presence_pattern(current: bool, old: bool, atlas: bool) -> str:
+    return {
+        (True, True, True): "all_three",
+        (True, True, False): "current_old",
+        (True, False, True): "current_atlas",
+        (False, True, True): "old_atlas",
+        (True, False, False): "current_only",
+        (False, True, False): "old_only",
+        (False, False, True): "atlas_only",
+        (False, False, False): "none",
+    }[(current, old, atlas)]
 
 
 def trigger_family(name: str) -> str:
@@ -337,6 +214,10 @@ def parse_consistency(path: Path | None) -> str:
         return "unknown"
 
 
+def pct(value: int, total: int) -> float:
+    return round(value * 100 / total, 1) if total else 0.0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--map", choices=sorted(MAPS), default="shoreline")
@@ -349,286 +230,252 @@ def main() -> int:
     map_ids = map_config["ids"]
     atlas_slug = map_config["atlasSlug"]
     private = Path(args.private).resolve()
-    raw_tasks_path = private / "tarkov-json-cache" / "tasks.json"
-    raw_maps_path = private / "tarkov-json-cache" / "maps.json"
-    tasks_ru_path = private / "sources" / "tarkov_dev_tasks_ru.json"
-    spt_path = private / "sources" / "spt_quests_4_1_2.json"
-    legacy_path = private / "sources" / "raidex_legacy_dump_ru.json"
+    current_path = private / "tarkov-json-cache" / "tasks.json"
+    current_ru_path = private / "sources" / "tarkov_dev_tasks_ru.json"
+    old_path = private / "sources" / "raidex_legacy_dump_ru.json"
     game_path = private / f"{atlas_slug}-gamedata.json"
     atlas_tasks_path = private / "atlas-workspace" / "out" / "tasks.json"
     safety_path = private / "safety-audit" / atlas_slug / "verdict.json"
-    source_manifest_path = private / "sources" / "manifest.json"
+    manifest_path = private / "sources" / "manifest.json"
 
-    raw_document = load_json(raw_tasks_path)
-    raw_tasks = values(raw_document["data"]["tasks"])
-    raw_by_id = {task["id"]: task for task in raw_tasks}
-    maps_document = load_json(raw_maps_path)
-    maps = values(maps_document["data"]["maps"])
-    map_names = {row["id"]: row.get("normalizedName") for row in maps}
-    translations = load_json(tasks_ru_path)["data"]
-    spt = load_json(spt_path)
-    legacy_tasks = load_json(legacy_path)["data"]["tasks"]
-    legacy_by_id = {task["id"]: task for task in legacy_tasks}
-    atlas_tasks = load_json(atlas_tasks_path)
-    atlas_by_id = {task["id"]: task for task in atlas_tasks["tasks"]}
+    current_doc = load_json(current_path)
+    current_tasks = current_doc["data"]["tasks"]
+    translations = load_json(current_ru_path)["data"]
+    old_tasks_list = load_json(old_path)["data"]["tasks"]
+    old_tasks = {task["id"]: task for task in old_tasks_list}
+    atlas_task_labels = {task["id"]: task for task in load_json(atlas_tasks_path)["tasks"]}
     gamedata = load_json(game_path)
     safety = load_json(safety_path)
-    source_manifest = load_json(source_manifest_path)
+    manifest = load_json(manifest_path)["sources"]
 
     if not safety.get("safe"):
         raise SystemExit(f"Safety verdict is not PASS for {args.map}: {safety_path}")
     if safety.get("mapSlug") != atlas_slug:
-        raise SystemExit(
-            f"Safety verdict map mismatch: expected {atlas_slug}, got {safety.get('mapSlug')}"
-        )
+        raise SystemExit(f"Safety verdict map mismatch: expected {atlas_slug}, got {safety.get('mapSlug')}")
     if safety.get("outputSha256") != sha256(game_path):
-        raise SystemExit(f"Extracted gamedata hash does not match the safety verdict: {game_path}")
+        raise SystemExit(f"Extracted gamedata hash does not match safety verdict: {game_path}")
 
     game_by_name: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for trigger in gamedata.get("quest_triggers", []):
         game_by_name[trigger["name"]].append(trigger)
     game_names = set(game_by_name)
 
-    current_task_ids = {task["id"] for task in raw_tasks if task_has_current_map(task, map_ids)}
-    legacy_task_ids = {
-        task["id"]
-        for task in raw_tasks
-        if task_has_legacy_map(legacy_by_id.get(task["id"]), map_ids)
+    task_ids = {
+        task_id
+        for task_id in set(current_tasks) | set(old_tasks)
+        if current_task_has_map(current_tasks.get(task_id), map_ids)
+        or old_task_has_map(old_tasks.get(task_id), map_ids)
     }
-    spt_game_task_ids: set[str] = set()
-    for task in raw_tasks:
-        for condition in spt_objectives(spt.get(task["id"])).values():
-            if any(zone_id in game_names for zone_id in spt_zone_ids(condition)):
-                spt_game_task_ids.add(task["id"])
-                break
-    manual_task_ids = {
-        task["id"]
-        for task in raw_tasks
-        if any(
-            objective.get("id") in MANUAL_LINKS
-            and MANUAL_LINKS[objective["id"]].get("map") == args.map
-            for objective in task.get("objectives", [])
-        )
-    }
-    task_ids = current_task_ids | legacy_task_ids | spt_game_task_ids | manual_task_ids
 
     objective_rows: list[dict[str, Any]] = []
     task_rows: list[dict[str, Any]] = []
-    claimed_names: set[str] = set()
+    atlas_claims: dict[str, list[dict[str, str]]] = defaultdict(list)
 
-    for task in raw_tasks:
-        if task["id"] not in task_ids:
-            continue
-        task_id = task["id"]
-        atlas_task = atlas_by_id.get(task_id, {})
-        legacy_task = legacy_by_id.get(task_id)
-        legacy_by_obj = legacy_objectives(legacy_task)
-        spt_task = spt.get(task_id)
-        spt_by_obj = spt_objectives(spt_task)
-        task_current = task_id in current_task_ids
-        task_legacy = task_id in legacy_task_ids
-        task_spt = task_id in spt_game_task_ids
-        task_ru = translations.get(task.get("name")) or task.get("normalizedName") or task_id
-        task_objectives: list[dict[str, Any]] = []
+    for task_id in task_ids:
+        current_task = current_tasks.get(task_id) or {}
+        old_task = old_tasks.get(task_id) or {}
+        atlas_label = atlas_task_labels.get(task_id) or {}
+        current_by_objective = {
+            row["id"]: row for row in current_task.get("objectives", []) if row.get("id")
+        }
+        old_by_objective = {
+            row["id"]: row for row in old_task.get("objectives", []) if row.get("id")
+        }
+        atlas_by_objective = {
+            row["id"]: row for row in atlas_label.get("objectives", []) if row.get("id")
+        }
+        task_name = (
+            translations.get(current_task.get("name"))
+            or old_task.get("name")
+            or current_task.get("normalizedName")
+            or task_id
+        )
+        task_name_en = atlas_label.get("name") or current_task.get("normalizedName")
+        task_spatial_rows: list[dict[str, Any]] = []
 
-        for index, objective in enumerate(task.get("objectives", []), start=1):
-            objective_id = objective.get("id")
-            legacy_objective = legacy_by_obj.get(objective_id, {})
+        ordered_ids = unique(
+            [row.get("id") for row in current_task.get("objectives", [])]
+            + [row.get("id") for row in old_task.get("objectives", [])]
+        )
+        for objective_index, objective_id in enumerate(ordered_ids, start=1):
+            current_objective = current_by_objective.get(objective_id) or {}
+            old_objective = old_by_objective.get(objective_id) or {}
+            atlas_objective_label = atlas_by_objective.get(objective_id) or {}
+            objective_type = current_objective.get("type") or old_objective.get("type")
+            if objective_type not in SPATIAL_TYPES:
+                continue
+
+            current_map_link = current_objective_map_link(current_objective, map_ids)
+            old_map_link = old_objective_map_link(old_objective, map_ids)
+            implicit_task_map = bool(
+                not objective_has_any_explicit_map(current_objective, old_objective)
+                and (
+                    current_task.get("map") in map_ids
+                    or (old_task.get("map") or {}).get("id") in map_ids
+                )
+            )
+            if not (current_map_link or old_map_link or implicit_task_map):
+                continue
+
             current_zones = [
-                zone for zone in objective.get("zones", []) if zone.get("map") in map_ids
+                zone for zone in (current_objective.get("zones") or []) if zone.get("map") in map_ids
             ]
             current_zone_ids = unique(zone.get("id") for zone in current_zones)
-            current_coords = [
-                point for point in (rounded_pos(zone.get("position")) for zone in current_zones) if point
-            ]
-            possible_coords: list[list[float]] = []
-            for location in objective.get("possibleLocations", []):
+            current_zone_positions = unique_positions(rounded_pos(zone.get("position")) for zone in current_zones)
+            current_possible_positions: list[list[float]] = []
+            for location in current_objective.get("possibleLocations") or []:
                 if location.get("map") in map_ids:
-                    possible_coords.extend(
+                    current_possible_positions.extend(
                         point
-                        for point in (rounded_pos(row) for row in location.get("positions", []))
+                        for point in (rounded_pos(position) for position in (location.get("positions") or []))
                         if point
                     )
-            legacy_zones = [
+            current_possible_positions = unique_positions(current_possible_positions)
+            current_positions = unique_positions(current_zone_positions + current_possible_positions)
+
+            old_zones = [
                 zone
-                for zone in legacy_objective.get("zones", [])
+                for zone in (old_objective.get("zones") or [])
                 if (zone.get("map") or {}).get("id") in map_ids
             ]
-            legacy_coords = [
-                point for point in (rounded_pos(zone.get("position")) for zone in legacy_zones) if point
-            ]
-            spt_ids = spt_zone_ids(spt_by_obj.get(objective_id, {}))
-            manual = MANUAL_LINKS.get(objective_id)
-            if manual and manual.get("map") != args.map:
-                manual = None
-            manual_ids = manual["zone_ids"] if manual else []
+            old_positions = unique_positions(rounded_pos(zone.get("position")) for zone in old_zones)
 
-            current_game_ids = [zone_id for zone_id in current_zone_ids if zone_id in game_names]
-            spt_game_ids = [zone_id for zone_id in spt_ids if zone_id in game_names]
-            manual_game_ids = [zone_id for zone_id in manual_ids if zone_id in game_names]
-            matched_ids = unique(current_game_ids + spt_game_ids + manual_game_ids)
-            for name in matched_ids:
-                claimed_names.add(name)
+            atlas_zone_ids = [zone_id for zone_id in current_zone_ids if zone_id in game_names]
+            atlas_records = [record for zone_id in atlas_zone_ids for record in game_by_name[zone_id]]
+            atlas_positions = unique_positions(game_unity_pos(record["pos"]) for record in atlas_records)
+            for zone_id in atlas_zone_ids:
+                atlas_claims[zone_id].append({"taskId": task_id, "objectiveId": objective_id})
 
-            game_records = [record for name in matched_ids for record in game_by_name[name]]
-            game_coords = [game_unity_pos(record["pos"]) for record in game_records]
-            game_parts = [
-                {
-                    "zoneId": record["name"],
-                    "position": game_unity_pos(record["pos"]),
-                    "kind": record.get("kind"),
-                    "extent": rounded_pos([*(record.get("extent") or [None, None]), 0])[:2]
-                    if record.get("extent")
-                    else None,
-                    "active": bool(record.get("active", True)),
-                }
-                for record in game_records
-            ]
-
-            explicit_maps = unique(
-                [map_names.get(mid, mid) for mid in objective.get("maps", [])]
-                + [map_names.get(zone.get("map"), zone.get("map")) for zone in objective.get("zones", [])]
-                + [map_names.get(row.get("map"), row.get("map")) for row in objective.get("possibleLocations", [])]
-            )
-            legacy_relevant = bool(legacy_coords) or any(
-                (row or {}).get("id") in map_ids for row in legacy_objective.get("maps", [])
-            )
-            task_map_is_current = task.get("map") in map_ids
-            relevance_note = MAP_RELEVANCE_EXCLUSIONS.get((args.map, objective_id))
-            objective_relevant = bool(
-                current_zones
-                or possible_coords
-                or any(map_id in map_ids for map_id in (objective.get("maps") or []))
-                or legacy_relevant
-                or matched_ids
-                or (task_map_is_current and not explicit_maps)
-            )
-            if relevance_note:
-                objective_relevant = False
-
-            if current_game_ids:
-                status = "game_current"
-                status_label = "Tarkov.dev ↔ текущая игра"
-            elif manual_game_ids and set(manual_game_ids) - set(spt_game_ids):
-                status = "game_derived"
-                status_label = "Восстановлено строгим правилом"
-            elif spt_game_ids:
-                status = "game_spt"
-                status_label = "Восстановлено: SPT ID ↔ текущая игра"
-            elif manual_game_ids:
-                status = "game_derived"
-                status_label = "Восстановлено строгим правилом"
-            elif current_zones:
-                status = "unresolved"
-                status_label = "Tarkov.dev не совпал с игрой"
-            elif possible_coords:
-                status = "tdev_possible"
-                status_label = "Точки предмета только в Tarkov.dev"
-            elif objective_relevant and objective.get("type") in SPATIAL_TYPES:
-                status = "unresolved"
-                status_label = "Координаты не найдены"
-            elif objective_relevant:
-                status = "rule_only"
-                status_label = "Зональный триггер не требуется"
-            else:
-                status = "other_map"
-                status_label = "Цель относится к другой карте/общая"
-
+            has_current = bool(current_positions)
+            has_old = bool(old_positions)
+            has_atlas = bool(atlas_positions)
+            pattern = presence_pattern(has_current, has_old, has_atlas)
             row = {
                 "taskId": task_id,
-                "taskName": task_ru,
-                "taskNameEn": atlas_task.get("name") or task.get("normalizedName"),
-                "trader": atlas_task.get("trader"),
-                "objectiveIndex": index,
+                "taskName": task_name,
+                "taskNameEn": task_name_en,
+                "objectiveIndex": objective_index,
                 "objectiveId": objective_id,
-                "objective": translations.get(objective.get("description")) or objective.get("description"),
-                "objectiveEn": next(
-                    (row.get("desc") for row in atlas_task.get("objectives", []) if row.get("id") == objective_id),
-                    objective.get("description"),
+                "objective": (
+                    translations.get(current_objective.get("description"))
+                    or old_objective.get("description")
+                    or current_objective.get("description")
+                    or objective_id
                 ),
-                "type": objective.get("type"),
-                "mapRelevant": objective_relevant,
-                "relevanceNote": relevance_note,
-                "explicitMaps": explicit_maps,
-                "status": status,
-                "statusLabel": status_label,
-                "tarkovDev": {
+                "objectiveEn": atlas_objective_label.get("desc"),
+                "type": objective_type,
+                "implicitTaskMap": implicit_task_map,
+                "pattern": pattern,
+                "patternLabel": PATTERN_LABELS[pattern],
+                "current": {
+                    "objectiveExists": bool(current_objective),
+                    "mapLinked": current_map_link,
                     "zoneIds": current_zone_ids,
-                    "positions": current_coords,
-                    "possiblePositions": possible_coords,
+                    "positions": current_zone_positions,
+                    "possiblePositions": current_possible_positions,
+                    "pointCount": len(current_positions),
                 },
-                "game": {
-                    "zoneIds": matched_ids,
-                    "parts": game_parts,
-                    "positions": game_coords,
+                "old": {
+                    "objectiveExists": bool(old_objective),
+                    "mapLinked": old_map_link,
+                    "positions": old_positions,
+                    "pointCount": len(old_positions),
                 },
-                "sptBridge": {
-                    "zoneIds": spt_ids,
-                    "taskName": (spt_task or {}).get("QuestName"),
-                    "used": bool(spt_game_ids and not current_game_ids),
-                },
-                "legacy": {
-                    "positions": legacy_coords,
-                    "taskName": (legacy_task or {}).get("name"),
+                "atlas": {
+                    "zoneIds": atlas_zone_ids,
+                    "positions": atlas_positions,
+                    "pointCount": len(atlas_positions),
+                    "linkBasis": "exact_current_zone_id" if atlas_zone_ids else None,
                 },
                 "delta": {
-                    "tarkovDevToGame": delta_summary(current_coords, game_coords),
-                    "legacyToGame": delta_summary(legacy_coords, game_coords),
+                    "currentToOld": delta_summary(current_positions, old_positions),
+                    "currentToAtlas": delta_summary(current_positions, atlas_positions),
+                    "oldToAtlas": delta_summary(old_positions, atlas_positions),
                 },
-                "derivation": manual,
             }
             objective_rows.append(row)
-            task_objectives.append(row)
+            task_spatial_rows.append(row)
 
-        task_counts = Counter(row["status"] for row in task_objectives)
-        task_status = min(task_counts, key=lambda status: STATUS_ORDER[status])
-        recovered_map = not task_current and (task_legacy or task_spt or task_id in manual_task_ids)
+        if not task_spatial_rows:
+            continue
+        source_counts = {
+            "current": sum(bool(row["current"]["pointCount"]) for row in task_spatial_rows),
+            "old": sum(bool(row["old"]["pointCount"]) for row in task_spatial_rows),
+            "atlas": sum(bool(row["atlas"]["pointCount"]) for row in task_spatial_rows),
+        }
+        source_points = {
+            "current": sum(row["current"]["pointCount"] for row in task_spatial_rows),
+            "old": sum(row["old"]["pointCount"] for row in task_spatial_rows),
+            "atlas": sum(row["atlas"]["pointCount"] for row in task_spatial_rows),
+        }
         task_rows.append(
             {
                 "taskId": task_id,
-                "name": task_ru,
-                "nameEn": atlas_task.get("name") or task.get("normalizedName"),
-                "normalizedName": task.get("normalizedName"),
-                "trader": atlas_task.get("trader"),
-                "minLevel": task.get("minPlayerLevel") or 0,
-                "wiki": task.get("wikiLink"),
-                "currentTarkovDevSaysMap": task_current,
-                "legacySaysMap": task_legacy,
-                "currentGameBridgeSaysMap": task_spt or task_id in manual_task_ids,
-                "recoveredMapBinding": recovered_map,
-                "status": task_status,
-                "objectiveCount": len(task_objectives),
-                "mapObjectiveCount": sum(row["mapRelevant"] for row in task_objectives),
-                "statusCounts": dict(task_counts),
+                "name": task_name,
+                "nameEn": task_name_en,
+                "trader": atlas_label.get("trader"),
+                "wiki": current_task.get("wikiLink"),
+                "currentMapBinding": current_task_has_map(current_task, map_ids),
+                "oldMapBinding": old_task_has_map(old_task, map_ids),
+                "spatialObjectiveCount": len(task_spatial_rows),
+                "sourceObjectiveCounts": source_counts,
+                "sourcePointCounts": source_points,
+                "patternCounts": dict(Counter(row["pattern"] for row in task_spatial_rows)),
+                "coveredByUnion": sum(
+                    any(row[source]["pointCount"] for source in ("current", "old", "atlas"))
+                    for row in task_spatial_rows
+                ),
             }
         )
 
-    game_only: list[dict[str, Any]] = []
+    objective_rows.sort(key=lambda row: (row["taskName"].casefold(), row["objectiveIndex"], row["objectiveId"]))
+    task_rows.sort(key=lambda row: (row["name"].casefold(), row["taskId"]))
+    pattern_counts = Counter(row["pattern"] for row in objective_rows)
+    objective_total = len(objective_rows)
+
+    source_summary: dict[str, dict[str, Any]] = {}
+    for source in ("current", "old", "atlas"):
+        covered = sum(bool(row[source]["pointCount"]) for row in objective_rows)
+        source_summary[source] = {
+            "objectivesWithCoordinates": covered,
+            "objectiveCoveragePct": pct(covered, objective_total),
+            "pointCount": sum(row[source]["pointCount"] for row in objective_rows),
+        }
+    source_summary["current"]["mapTaskBindings"] = sum(
+        current_task_has_map(current_tasks.get(task_id), map_ids) for task_id in task_ids
+    )
+    source_summary["old"]["mapTaskBindings"] = sum(
+        old_task_has_map(old_tasks.get(task_id), map_ids) for task_id in task_ids
+    )
+    source_summary["atlas"].update(
+        {
+            "rawTriggerRecords": len(gamedata.get("quest_triggers", [])),
+            "rawTriggerIds": len(game_by_name),
+            "linkedTriggerIds": len(atlas_claims),
+            "unlinkedTriggerIds": len(game_by_name) - len(atlas_claims),
+        }
+    )
+
+    atlas_triggers: list[dict[str, Any]] = []
     for name, records in sorted(game_by_name.items()):
-        if name in claimed_names:
-            continue
-        first = records[0]
-        game_only.append(
+        atlas_triggers.append(
             {
                 "zoneId": name,
-                "kind": first.get("kind"),
+                "kind": records[0].get("kind"),
                 "family": trigger_family(name),
                 "parts": len(records),
                 "positions": [game_unity_pos(record["pos"]) for record in records],
                 "active": any(record.get("active", True) for record in records),
+                "linkedObjectives": atlas_claims.get(name, []),
             }
         )
 
-    objective_status_counts = Counter(row["status"] for row in objective_rows)
-    relevant_rows = [row for row in objective_rows if row["mapRelevant"]]
-    relevant_status_counts = Counter(row["status"] for row in relevant_rows)
-    source_info = source_manifest["sources"]
+    union_covered = objective_total - pattern_counts["none"]
+    source_info = manifest
     consistency_path = Path(args.consistency).resolve() if args.consistency else None
-    game_build = parse_consistency(consistency_path)
-    safety["gameBuild"] = game_build
-
+    game_build = str(safety.get("gameBuild") or parse_consistency(consistency_path))
     public = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "generatedAtUtc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "map": {
             "slug": args.map,
@@ -639,31 +486,24 @@ def main() -> int:
             "locative": map_config["locative"],
             "ids": sorted(map_ids),
         },
-        "title": f"Аудит координат квестов: {map_config['name']}",
+        "title": f"Полнота координат квестов: {map_config['name']}",
         "verdict": (
-            f"Atlas безопасно извлёк {len(gamedata.get('quest_triggers', []))} trigger-записей "
-            f"из текущей сцены карты «{map_config['name']}». Tarkov.dev напрямую сохраняет "
-            "лишь часть привязок; строгие ID-мосты показывают, что можно восстановить без "
-            "координатного угадывания."
+            f"Из {objective_total} известных пространственных целей на карте «{map_config['name']}» "
+            f"новая Tarkov.dev содержит координаты для {source_summary['current']['objectivesWithCoordinates']}, "
+            f"старая база — для {source_summary['old']['objectivesWithCoordinates']}, а свежий Atlas удалось "
+            f"надёжно связать с {source_summary['atlas']['objectivesWithCoordinates']}. Без догадок объединение "
+            f"трёх источников покрывает {union_covered} из {objective_total}; пустыми остаются "
+            f"{pattern_counts['none']}."
         ),
         "summary": {
-            "tasksAudited": len(task_rows),
-            "currentTarkovDevTasks": len(current_task_ids),
-            "recoveredTaskBindings": sum(row["recoveredMapBinding"] for row in task_rows),
-            "objectivesAudited": len(objective_rows),
-            "mapRelevantObjectives": len(relevant_rows),
-            "gameTriggerRecords": len(gamedata.get("quest_triggers", [])),
-            "gameTriggerIds": len(game_by_name),
-            "claimedGameTriggerIds": len(claimed_names),
-            "gameOnlyTriggerIds": len(game_only),
-            "currentExactObjectives": relevant_status_counts["game_current"],
-            "sptRestoredObjectives": relevant_status_counts["game_spt"],
-            "derivedObjectives": relevant_status_counts["game_derived"],
-            "unresolvedObjectives": relevant_status_counts["unresolved"],
-            "possibleLocationObjectives": relevant_status_counts["tdev_possible"],
-            "ruleOnlyObjectives": relevant_status_counts["rule_only"],
+            "tasksCompared": len(task_rows),
+            "spatialObjectives": objective_total,
+            "unionCoveredObjectives": union_covered,
+            "unionCoveragePct": pct(union_covered, objective_total),
+            "uncoveredObjectives": pattern_counts["none"],
+            "sources": source_summary,
+            "patterns": {key: pattern_counts[key] for key in PATTERN_LABELS},
         },
-        "statusCounts": dict(objective_status_counts),
         "safety": {
             "passed": bool(safety.get("safe")),
             "gameBuild": game_build,
@@ -677,53 +517,49 @@ def main() -> int:
             "derivedOutputSha256": safety.get("outputSha256"),
         },
         "sources": {
-            "tarkovDev": {
-                "tasksUrl": "https://json.tarkov.dev/regular/tasks",
+            "current": {
+                "label": "Новая Tarkov.dev",
+                "url": "https://json.tarkov.dev/regular/tasks",
+                "tasksSha256": sha256(current_path),
                 "translationsUrl": source_info["tarkov_dev_tasks_ru"]["url"],
                 "translationsLastModified": source_info["tarkov_dev_tasks_ru"].get("last_modified"),
-                "tasksSha256": sha256(raw_tasks_path),
-                "translationsSha256": source_info["tarkov_dev_tasks_ru"]["sha256"],
+                "role": "current public quest catalogue and coordinates",
             },
-            "atlas": {
-                "repository": "https://github.com/ConocoFieldsForever/atlas",
-                "commit": safety.get("atlasCommit"),
-                "license": "MIT (extractor source); game-derived raw assets are not redistributed",
-            },
-            "spt": {
-                "url": source_info["spt_quests_4_1_2"]["url"],
-                "sha256": source_info["spt_quests_4_1_2"]["sha256"],
-                "version": "SPT 4.1.2 / EFT 0.16.9.5.40743",
-                "license": "CC BY-NC-SA 4.0; used only as an attributed objectiveId-to-zoneId verifier",
-            },
-            "legacy": {
+            "old": {
+                "label": "Старая база Raidex",
                 "sha256": source_info["raidex_legacy_dump_ru"]["sha256"],
                 "commit": "2cf6a7bca01212787b1efe0712384052e4b6bb02",
                 "captured": "2026-05-06",
-                "role": "historical coordinate cross-check only",
+                "role": "tracked historical Tarkov.dev GraphQL snapshot",
+            },
+            "atlas": {
+                "label": "Atlas · текущий клиент EFT",
+                "repository": "https://github.com/ConocoFieldsForever/atlas",
+                "commit": safety.get("atlasCommit"),
+                "gameBuild": game_build,
+                "license": "MIT extractor; raw game assets are not redistributed",
+                "role": "fresh raw scene-trigger geometry, not an independent quest catalogue",
             },
         },
         "method": [
-            "Берём актуальный граф квестов Tarkov.dev и его текущие русские переводы.",
-            f"При полностью закрытом EFT читаем Atlas-экстрактором типизированные quest triggers из Unity-сцен карты «{map_config['name']}».",
-            "Соединяем Tarkov.dev zone.id только с полностью совпадающим именем trigger в текущей игре.",
-            "Для пустых zones используем SPT 4.1.2 лишь как старый мост objectiveId → zoneId, после чего обязательно требуем этот zoneId в текущей сцене EFT.",
-            "Если применяется узкое ручное или индексированное правило, оно раскрывается прямо в строке; свободного поиска по радиусу в результате нет.",
-            "Сравниваем центры текущей игры с отслеживаемым снимком Raidex от мая и не скрываем строки без уверенного соответствия.",
+            "Строим объединённый список пространственных целей, которые новая или старая база относит к выбранной карте.",
+            "Считаем источник полным по цели только если он даёт хотя бы одну координату; наличие названия или пустого objective не засчитывается.",
+            "Для Atlas используем только сырые triggers из текущего клиента EFT. Публичный Atlas tasks.json не считается отдельной базой, потому что собирается поверх Tarkov.dev.",
+            "Atlas trigger прикрепляется к цели только при полном равенстве current Tarkov.dev zone.id и имени trigger в Unity-сцене.",
+            "SPT, ручные смысловые правила и поиск ближайшей координаты не участвуют в сравнении трёх источников.",
+            "Отдельно публикуем все Atlas trigger ID, включая те, для которых ни новая, ни старая база не дают строгого objective-to-zone ключа.",
         ],
-        "tasks": sorted(task_rows, key=lambda row: (row["name"].casefold(), row["taskId"])),
-        "objectives": sorted(
-            objective_rows,
-            key=lambda row: (row["taskName"].casefold(), row["objectiveIndex"], row["objectiveId"]),
-        ),
-        "gameOnlyTriggers": game_only,
+        "tasks": task_rows,
+        "objectives": objective_rows,
+        "atlasTriggers": atlas_triggers,
     }
 
     out = Path(args.out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(public, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[report] {len(task_rows)} tasks, {len(objective_rows)} objectives -> {out}")
-    print(f"[report] relevant statuses: {dict(relevant_status_counts)}")
-    print(f"[report] {len(game_only)} current game trigger ids remain unlinked")
+    print(f"[report] {len(task_rows)} tasks, {objective_total} spatial objectives -> {out}")
+    print(f"[report] current={source_summary['current']}, old={source_summary['old']}")
+    print(f"[report] atlas={source_summary['atlas']}, patterns={dict(pattern_counts)}")
     return 0
 
 

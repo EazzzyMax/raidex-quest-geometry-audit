@@ -15,14 +15,6 @@ Only the extractor source was used. This repository does not contain Atlas `.eft
 
 Source hashes and HTTP timestamps are recorded in each published report JSON.
 
-## SPT
-
-- Source tag: SPT 4.1.2
-- Catalog: <https://raw.githubusercontent.com/sp-tarkov/server-csharp/4.1.2/Libraries/SPTarkov.Server.Assets/SPT_Data/database/templates/quests.json>
-- License: CC BY-NC-SA 4.0
-
-The catalog is not redistributed. The report exposes only attributed trigger IDs used to verify a small set of objective links against the current local game scene.
-
 ## Raidex historical snapshot
 
 - Tracked commit: `2cf6a7bca01212787b1efe0712384052e4b6bb02`

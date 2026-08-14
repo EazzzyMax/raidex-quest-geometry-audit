@@ -78,6 +78,9 @@ h3 { font-size: 24px; }
 .metric strong { display: block; font: 800 35px/1 "Bahnschrift Condensed", sans-serif; }
 .metric span { display: block; margin-top: 9px; color: var(--muted); font-size: 13px; line-height: 1.35; }
 .metric--alert strong { color: var(--yellow); }
+.metric--current strong { color: var(--cyan); }
+.metric--old strong { color: var(--yellow); }
+.metric--atlas strong { color: var(--green); }
 
 .section { padding-block: 92px 0; scroll-margin-top: 72px; }
 .section-heading { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr); gap: 48px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
@@ -89,10 +92,31 @@ h3 { font-size: 24px; }
 .finding h3 { margin-top: 16px; }
 .finding p { margin: 14px 0 0; color: var(--ink-2); line-height: 1.55; }
 
+.source-comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-top: 0; }
+.source-card { min-width: 0; padding: 30px; border-right: 1px solid var(--line); background: var(--data); }
+.source-card:last-child { border-right: 0; }
+.source-card__header { min-height: 78px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.source-card__header h3 { max-width: 14ch; }
+.source-card__score { margin-top: 22px; }
+.source-card__score strong { display: block; font: 800 46px/1 "Bahnschrift Condensed", sans-serif; }
+.source-card__score span { display: block; margin-top: 8px; color: var(--ink-2); font-size: 14px; }
+.source-card--current .source-card__score strong { color: var(--cyan); }
+.source-card--old .source-card__score strong { color: var(--yellow); }
+.source-card--atlas .source-card__score strong { color: var(--green); }
+.coverage-track { height: 8px; margin-top: 22px; overflow: hidden; background: #090b09; border: 1px solid var(--line); }
+.coverage-track span { display: block; height: 100%; background: currentColor; }
+.source-card--current .coverage-track { color: var(--cyan); }
+.source-card--old .coverage-track { color: var(--yellow); }
+.source-card--atlas .coverage-track { color: var(--green); }
+.source-card__facts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 18px; margin: 24px 0 0; padding-top: 22px; border-top: 1px solid var(--line); }
+.source-card__facts dt { color: var(--muted); font-size: 13px; }
+.source-card__facts dd { margin: 0; color: var(--ink); font: 700 13px/1.35 "Cascadia Mono", monospace; text-align: right; }
+
 .evidence { display: inline-flex; align-items: center; width: fit-content; min-height: 28px; border: 1px solid currentColor; padding: 4px 8px; font: 700 12px/1.2 "Cascadia Mono", monospace; }
-.evidence--exact { color: var(--green); }
-.evidence--restored { color: var(--yellow); }
-.evidence--derived { color: var(--cyan); }
+.evidence--current { color: var(--cyan); }
+.evidence--old { color: var(--yellow); }
+.evidence--atlas, .evidence--complete { color: var(--green); }
+.evidence--partial { color: var(--orange); }
 .evidence--missing { color: var(--red); }
 .evidence--neutral { color: var(--muted); }
 
@@ -130,6 +154,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .derivation { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); color: var(--cyan); font-size: 12px; }
 .status-stack { display: grid; gap: 8px; }
 .recovered { color: var(--yellow); }
+.missing-text { color: var(--red); }
 .yes { color: var(--green); }
 .no { color: var(--muted); }
 .table-link { color: var(--cyan); text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -163,6 +188,9 @@ tbody tr:last-child td { border-bottom: 0; }
   .metric:nth-child(odd) { border-right: 1px solid var(--line); }
   .metric:last-child { grid-column: 1 / -1; }
   .section-heading { grid-template-columns: 1fr; gap: 18px; }
+  .source-comparison { grid-template-columns: 1fr; }
+  .source-card { border-right: 0; border-bottom: 1px solid var(--line); }
+  .source-card:last-child { border-bottom: 0; }
   .findings { grid-template-columns: 1fr; }
   .finding { border-right: 0; border-bottom: 1px solid var(--line); }
   .finding:last-child { border-bottom: 0; }
@@ -182,6 +210,9 @@ tbody tr:last-child td { border-bottom: 0; }
   .map-switch a { padding-inline: 8px; }
   .hero { min-height: auto; padding-block: 64px 48px; }
   h1 { font-size: 43px; }
+  .source-card { padding: 24px; }
+  .source-card__header { min-height: auto; }
+  .source-card__score strong { font-size: 40px; }
   .summary-rail__inner, .safety-grid { grid-template-columns: 1fr; }
   .metric, .metric:nth-child(odd), .metric:last-child, .safety-item { grid-column: auto; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .toolbar, .toolbar--objectives { grid-template-columns: 1fr; }

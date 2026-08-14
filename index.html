@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta id="page-description" name="description" content="Сравнение координат квестов: текущий EFT, Tarkov.dev, SPT и исторический снимок Raidex.">
-  <title>Raidex — аудит координат квестов Берега</title>
+  <meta id="page-description" name="description" content="Сравнение полноты координат квестов в новой Tarkov.dev, старой базе Raidex и свежем Atlas-датамайне текущего EFT.">
+  <title>Raidex — полнота координат квестов</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -21,10 +21,10 @@
         <a data-map-link="customs" href="?map=customs">Таможня</a>
       </nav>
       <nav class="masthead__nav" aria-label="Разделы отчёта">
-        <a href="#verdict">Вывод</a>
+        <a href="#sources">Источники</a>
         <a href="#tasks">Квесты</a>
         <a href="#objectives">Цели</a>
-        <a href="#game-only">Триггеры</a>
+        <a href="#atlas-triggers">Atlas</a>
         <a href="#method">Метод</a>
       </nav>
       <a class="source-link" id="source-json-link" href="data/report.json">JSON</a>
@@ -34,16 +34,16 @@
   <main id="report">
     <section class="hero shell" id="top" aria-labelledby="page-title">
       <div class="hero__copy">
-        <div class="eyebrow" id="page-eyebrow">FIELD AUDIT · EFT 1.1</div>
-        <h1 id="page-title">Что на самом деле осталось от координат квестов на Берегу</h1>
+        <div class="eyebrow" id="page-eyebrow">SOURCE COMPLETENESS · EFT 1.1</div>
+        <h1 id="page-title">Сколько координат квестов реально есть в трёх источниках</h1>
         <p class="lede" id="verdict-copy">Загрузка проверенных данных…</p>
         <div class="hero__actions">
-          <a class="button button--primary" href="#objectives">Открыть сравнение</a>
-          <a class="button" href="#safety">Проверка безопасности</a>
+          <a class="button button--primary" href="#sources">Сравнить источники</a>
+          <a class="button" href="#objectives">Посмотреть каждую цель</a>
         </div>
       </div>
-      <aside class="hero__stamp" aria-label="Статус аудита">
-        <span class="stamp__label">СТАТУС</span>
+      <aside class="hero__stamp" aria-label="Статус извлечения Atlas">
+        <span class="stamp__label">ATLAS SAFETY</span>
         <strong id="audit-status">ПРОВЕРКА</strong>
         <span id="audit-date">—</span>
       </aside>
@@ -53,36 +53,25 @@
       <div class="shell summary-rail__inner" id="summary-rail"></div>
     </section>
 
-    <section class="section shell" id="verdict">
+    <section class="section shell" id="sources">
       <div class="section-heading">
         <div>
-          <div class="eyebrow">КРАТКИЙ ВЫВОД</div>
-          <h2 id="verdict-heading">Проблема шире пропавших MS2000</h2>
+          <div class="eyebrow">ТРИ ИСТОЧНИКА</div>
+          <h2 id="sources-heading">Кто реально даёт координаты</h2>
         </div>
-        <p>Три независимых слоя доказательств показывают, где заканчиваются актуальные данные Tarkov.dev и начинается восстановление.</p>
+        <p>Процент считается от объединённого списка пространственных целей карты. Пустой objective или одно название без координат не засчитываются.</p>
       </div>
+      <div class="source-comparison" id="source-comparison"></div>
       <div class="findings" id="findings"></div>
-    </section>
-
-    <section class="section shell" id="safety">
-      <div class="section-heading">
-        <div>
-          <div class="eyebrow">SAFETY RECORD</div>
-          <h2>Папка Tarkov осталась нетронутой</h2>
-        </div>
-        <span class="evidence evidence--exact" id="safety-badge">Проверяется</span>
-      </div>
-      <div class="safety-grid" id="safety-grid"></div>
-      <p class="note">Из игры читались только Unity-файлы. Экстрактор, Python, временные файлы и итоговый JSON находились за пределами установки EFT. Сырая выгрузка игры в публичный репозиторий не помещалась.</p>
     </section>
 
     <section class="section shell" id="tasks">
       <div class="section-heading">
         <div>
-          <div class="eyebrow">TABLE 01</div>
-          <h2 id="tasks-heading">Все квесты, связанные с картой</h2>
+          <div class="eyebrow">ПО КВЕСТАМ</div>
+          <h2 id="tasks-heading">Сводка по каждому квесту</h2>
         </div>
-        <p id="tasks-intro">Включены квесты Tarkov.dev и восстановленные привязки к карте.</p>
+        <p>В каждой ячейке: сколько пространственных целей этого квеста имеют координаты в источнике и сколько точек он отдаёт.</p>
       </div>
       <div class="toolbar" data-for="tasks-table">
         <label class="search-field">
@@ -90,11 +79,12 @@
           <input id="task-search" type="search" placeholder="Название, торговец или ID" autocomplete="off">
         </label>
         <label class="select-field">
-          <span>Привязка к карте</span>
-          <select id="task-scope">
-            <option value="all">Все</option>
-            <option value="current">Есть в Tarkov.dev</option>
-            <option value="recovered">Потеряна в Tarkov.dev</option>
+          <span>Проблема</span>
+          <select id="task-filter">
+            <option value="all">Все квесты</option>
+            <option value="current_gap">Новая база неполная</option>
+            <option value="old_recovers">Старая база восстанавливает</option>
+            <option value="uncovered">Остались без координат</option>
           </select>
         </label>
         <output id="task-count" class="result-count" aria-live="polite"></output>
@@ -102,7 +92,7 @@
       <div class="table-wrap">
         <table id="tasks-table">
           <thead><tr>
-            <th>Квест</th><th>Торговец</th><th>Tarkov.dev</th><th>Другие доказательства</th><th>Цели</th><th>Итог</th>
+            <th>Квест</th><th>Пространственные цели</th><th>Новая Tarkov.dev</th><th>Старая база</th><th>Atlas current game</th><th>Итог объединения</th>
           </tr></thead>
           <tbody></tbody>
         </table>
@@ -112,109 +102,110 @@
     <section class="section shell" id="objectives">
       <div class="section-heading">
         <div>
-          <div class="eyebrow">TABLE 02</div>
-          <h2>Сравнение каждой цели</h2>
+          <div class="eyebrow">ПО ЦЕЛЯМ</div>
+          <h2>Сравнение каждой пространственной цели</h2>
         </div>
-        <p>Координаты приведены в одной системе Unity world: <code>x, y, z</code>. В таблице остаются и цели без геометрии — чтобы итог нельзя было получить скрытым отбором удачных строк.</p>
+        <p>Три колонки показывают только то, что реально лежит в конкретном источнике. SPT и ручные догадки здесь намеренно не участвуют.</p>
       </div>
       <div class="toolbar toolbar--objectives" data-for="objectives-table">
         <label class="search-field">
           <span>Поиск по целям</span>
-          <input id="objective-search" type="search" placeholder="Квест, описание, zone ID" autocomplete="off">
+          <input id="objective-search" type="search" placeholder="Квест, описание, objective ID или zone ID" autocomplete="off">
         </label>
         <label class="select-field">
-          <span>Статус</span>
-          <select id="objective-status">
-            <option value="all">Все статусы</option>
-            <option value="game_current">Tarkov.dev ↔ игра</option>
-            <option value="game_spt">Восстановлено через SPT ID</option>
-            <option value="game_derived">Строго выведено</option>
-            <option value="tdev_possible">Possible locations</option>
-            <option value="rule_only">Без зонального триггера</option>
-            <option value="unresolved">Не разрешено</option>
-          </select>
-        </label>
-        <label class="select-field">
-          <span>Область</span>
-          <select id="objective-scope">
-            <option id="map-scope-option" value="map">Цели на карте</option>
-            <option value="all">Все цели этих квестов</option>
+          <span>Наличие координат</span>
+          <select id="objective-pattern">
+            <option value="all">Все варианты</option>
+            <option value="all_three">Есть во всех трёх</option>
+            <option value="old_only">Только старая база</option>
+            <option value="current_old">Новая + старая</option>
+            <option value="current_atlas">Новая + Atlas</option>
+            <option value="none">Нет нигде</option>
           </select>
         </label>
         <output id="objective-count" class="result-count" aria-live="polite"></output>
       </div>
-      <div class="legend" aria-label="Легенда статусов">
-        <span class="evidence evidence--exact">Текущая игра</span>
-        <span class="evidence evidence--restored">Восстановлено</span>
-        <span class="evidence evidence--derived">Строго выведено</span>
-        <span class="evidence evidence--neutral">Триггер не нужен</span>
+      <div class="legend" aria-label="Легенда источников">
+        <span class="evidence evidence--current">Новая Tarkov.dev</span>
+        <span class="evidence evidence--old">Старая база</span>
+        <span class="evidence evidence--atlas">Atlas current game</span>
+        <span class="evidence evidence--missing">Нет координат</span>
       </div>
       <div class="table-wrap table-wrap--wide">
         <table id="objectives-table">
           <thead><tr>
-            <th>Квест и цель</th><th>Тип / карта</th><th>Tarkov.dev сейчас</th><th>Текущая игра</th><th>Снимок Raidex</th><th>Вердикт</th>
+            <th>Квест и цель</th><th>Тип</th><th>Новая Tarkov.dev</th><th>Старая база Raidex</th><th>Atlas · текущая игра</th><th>Покрытие</th>
           </tr></thead>
           <tbody></tbody>
         </table>
       </div>
     </section>
 
-    <section class="section shell" id="game-only">
+    <section class="section shell" id="atlas-triggers">
       <div class="section-heading">
         <div>
-          <div class="eyebrow">TABLE 03</div>
-          <h2>Триггеры текущей игры без уверенной связи с квестом</h2>
+          <div class="eyebrow">СЫРОЙ ATLAS</div>
+          <h2>Всё, что удалось извлечь из текущей сцены</h2>
         </div>
-        <p>Это не «ошибки». Среди них сезонные и сюжетные заготовки, старые неактивные зоны и квесты, которых нет в публичном каталоге. Они публикуются отдельно, без угадывания.</p>
+        <p id="atlas-intro">Atlas видит свежие игровые trigger ID и геометрию, но не хранит независимую таблицу «trigger → objective». Поэтому непривязанные строки не считаются потерянными.</p>
       </div>
       <div class="toolbar">
         <label class="search-field">
           <span>Поиск по trigger ID</span>
-          <input id="trigger-search" type="search" placeholder="Например, event_ или shoreline_" autocomplete="off">
+          <input id="trigger-search" type="search" placeholder="Trigger ID" autocomplete="off">
         </label>
         <label class="select-field">
-          <span>Семейство</span>
-          <select id="trigger-family">
-            <option value="all">Все</option>
-            <option value="quest">Quest-like</option>
-            <option value="event">Event</option>
-            <option value="achievement">Achievement</option>
-            <option value="transit">Transit</option>
-            <option value="extract">Extract</option>
+          <span>Связь с целью</span>
+          <select id="trigger-link">
+            <option value="all">Все triggers</option>
+            <option value="linked">Строго привязаны</option>
+            <option value="unlinked">Без objective-ключа</option>
           </select>
         </label>
         <output id="trigger-count" class="result-count" aria-live="polite"></output>
       </div>
       <div class="table-wrap">
         <table id="triggers-table">
-          <thead><tr><th>Trigger ID</th><th>Тип</th><th>Семейство</th><th>Части</th><th>Координаты</th><th>Active</th></tr></thead>
+          <thead><tr><th>Trigger ID</th><th>Тип / семейство</th><th>Координаты</th><th>Связанные objective ID</th><th>Active</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
     </section>
 
+    <section class="section shell" id="safety">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">SAFETY RECORD</div>
+          <h2>Папка Tarkov осталась нетронутой</h2>
+        </div>
+        <span class="evidence evidence--atlas" id="safety-badge">Проверяется</span>
+      </div>
+      <div class="safety-grid" id="safety-grid"></div>
+      <p class="note">Из игры читались только Unity-файлы. Экстрактор, Python, временные файлы и итоговый JSON находились за пределами установки EFT. Сырая выгрузка игры в публичный репозиторий не помещалась.</p>
+    </section>
+
     <section class="section shell" id="method">
       <div class="section-heading">
         <div>
-          <div class="eyebrow">PROVENANCE</div>
-          <h2>Как получен результат</h2>
+          <div class="eyebrow">КАК СЧИТАЛИ</div>
+          <h2>Одинаковая метрика для трёх источников</h2>
         </div>
-        <p>Никакого nearest-neighbour «на глаз» в основном результате. Каждый восстановленный ID должен существовать в текущей сцене игры.</p>
+        <p>Главная единица сравнения — пространственная цель квеста с хотя бы одной координатой. Отдельно считаются число точек и сырой инвентарь Atlas.</p>
       </div>
       <div class="method-grid">
         <ol class="pipeline" id="method-list"></ol>
         <div class="source-ledger" id="source-ledger"></div>
       </div>
       <div class="limitations">
-        <h3>Что этот тест не доказывает</h3>
-        <p id="limitations-copy">Unity-сцена знает точную геометрию триггера, но не содержит полного актуального серверного каталога заданий.</p>
+        <h3>Главное ограничение Atlas</h3>
+        <p id="limitations-copy">Atlas извлекает свежую геометрию сцены, но не является независимым каталогом квестов. Без внешнего objective-to-zone ключа нельзя честно назвать каждый trigger конкретной целью.</p>
       </div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="shell footer__inner">
-      <span id="footer-label">Raidex · quest geometry audit</span>
+      <span id="footer-label">Raidex · three-source quest geometry comparison</span>
       <span id="footer-build">—</span>
     </div>
   </footer>

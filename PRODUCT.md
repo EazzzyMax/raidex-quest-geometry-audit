@@ -6,11 +6,11 @@ brand
 
 ## Users
 
-Raidex's owner, technical collaborators, and Tarkov players who need to understand whether community quest coordinates agree with the currently installed EFT client. They arrive looking for evidence, not a marketing promise.
+Raidex's owner, technical collaborators, and Tarkov players who need to know how complete each available source of quest coordinates actually is. They arrive looking for a practical source decision, not a generic upstream audit.
 
 ## Product Purpose
 
-Publish a reproducible, plain-language audit of quest geometry for Shoreline, Factory, and Customs. Each report must distinguish current Tarkov.dev data, exact game-scene trigger matches, guarded historical evidence, and unresolved gaps. Success means every audited quest and objective is visible in searchable comparison tables and every summary number can be traced to the underlying row.
+Publish a reproducible, plain-language three-source completeness comparison for Shoreline, Factory, and Customs: current Tarkov.dev, the tracked historical Raidex backup, and fresh raw Atlas scene extraction from the installed EFT client. Success means the reader can see exactly how many spatial objectives and coordinate points each source provides, what their strict union recovers, and which Atlas triggers cannot yet be linked to an objective without guessing.
 
 ## Brand Personality
 
@@ -22,11 +22,11 @@ No generic SaaS dashboard, endless identical metric cards, editorial-magazine af
 
 ## Design Principles
 
-- Lead with the verdict and the limits of the test.
-- Make provenance and confidence visible on every comparison row.
+- Lead with the three source scores and the practical union.
+- Keep Atlas raw extraction separate from strict objective linkage.
 - Keep raw evidence inspectable without forcing readers through walls of JSON.
 - Use Raidex's visual language without copying the application's settings UI.
-- Treat an unresolved mapping as a result, never as a failure to hide.
+- Exclude SPT, nearest-neighbour matching, and manual semantic guesses from the primary completeness metric.
 
 ## Accessibility & Inclusion
 
