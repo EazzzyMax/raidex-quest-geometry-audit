@@ -1,0 +1,7 @@
+vendor/
+.venv/
+data/raw/
+data/private/
+*.tmp
+*.log
+__pycache__/

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Сравнение координат квестов Берега: текущий EFT, Tarkov.dev, SPT и исторический снимок Raidex.">
+  <title>Raidex — аудит координат квестов Берега</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#report">К отчёту</a>
+  <header class="masthead">
+    <div class="shell masthead__inner">
+      <a class="brand" href="#top" aria-label="Raidex — начало отчёта">
+        <span class="brand__mark">RX</span>
+        <span class="brand__word">RAIDEX</span>
+      </a>
+      <nav class="masthead__nav" aria-label="Разделы отчёта">
+        <a href="#verdict">Вывод</a>
+        <a href="#tasks">Квесты</a>
+        <a href="#objectives">Цели</a>
+        <a href="#game-only">Триггеры</a>
+        <a href="#method">Метод</a>
+      </nav>
+      <a class="source-link" href="data/report.json">JSON</a>
+    </div>
+  </header>
+
+  <main id="report">
+    <section class="hero shell" id="top" aria-labelledby="page-title">
+      <div class="hero__copy">
+        <div class="eyebrow">FIELD AUDIT 01 · SHORELINE · EFT 1.1</div>
+        <h1 id="page-title">Что на самом деле осталось от координат квестов на Берегу</h1>
+        <p class="lede" id="verdict-copy">Загрузка проверенных данных…</p>
+        <div class="hero__actions">
+          <a class="button button--primary" href="#objectives">Открыть сравнение</a>
+          <a class="button" href="#safety">Проверка безопасности</a>
+        </div>
+      </div>
+      <aside class="hero__stamp" aria-label="Статус аудита">
+        <span class="stamp__label">СТАТУС</span>
+        <strong id="audit-status">ПРОВЕРКА</strong>
+        <span id="audit-date">—</span>
+      </aside>
+    </section>
+
+    <section class="summary-rail" aria-label="Ключевые числа">
+      <div class="shell summary-rail__inner" id="summary-rail"></div>
+    </section>
+
+    <section class="section shell" id="verdict">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">КРАТКИЙ ВЫВОД</div>
+          <h2>Проблема шире пропавших MS2000</h2>
+        </div>
+        <p>Три независимых слоя доказательств показывают, где заканчиваются актуальные данные Tarkov.dev и начинается восстановление.</p>
+      </div>
+      <div class="findings" id="findings"></div>
+    </section>
+
+    <section class="section shell" id="safety">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">SAFETY RECORD</div>
+          <h2>Папка Tarkov осталась нетронутой</h2>
+        </div>
+        <span class="evidence evidence--exact" id="safety-badge">Проверяется</span>
+      </div>
+      <div class="safety-grid" id="safety-grid"></div>
+      <p class="note">Из игры читались только Unity-файлы. Экстрактор, Python, временные файлы и итоговый JSON находились за пределами установки EFT. Сырая выгрузка игры в публичный репозиторий не помещалась.</p>
+    </section>
+
+    <section class="section shell" id="tasks">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">TABLE 01</div>
+          <h2>Все квесты, связанные с Берегом</h2>
+        </div>
+        <p>Включены не только 67 квестов, которые сейчас признаёт Tarkov.dev, но и квесты, чья привязка к карте восстанавливается другими источниками.</p>
+      </div>
+      <div class="toolbar" data-for="tasks-table">
+        <label class="search-field">
+          <span>Поиск по квестам</span>
+          <input id="task-search" type="search" placeholder="Название, торговец или ID" autocomplete="off">
+        </label>
+        <label class="select-field">
+          <span>Привязка к карте</span>
+          <select id="task-scope">
+            <option value="all">Все</option>
+            <option value="current">Есть в Tarkov.dev</option>
+            <option value="recovered">Потеряна в Tarkov.dev</option>
+          </select>
+        </label>
+        <output id="task-count" class="result-count" aria-live="polite"></output>
+      </div>
+      <div class="table-wrap">
+        <table id="tasks-table">
+          <thead><tr>
+            <th>Квест</th><th>Торговец</th><th>Tarkov.dev</th><th>Другие доказательства</th><th>Цели</th><th>Итог</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section shell" id="objectives">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">TABLE 02</div>
+          <h2>Сравнение каждой цели</h2>
+        </div>
+        <p>Координаты приведены в одной системе Unity world: <code>x, y, z</code>. В таблице остаются и цели без геометрии — чтобы итог нельзя было получить скрытым отбором удачных строк.</p>
+      </div>
+      <div class="toolbar toolbar--objectives" data-for="objectives-table">
+        <label class="search-field">
+          <span>Поиск по целям</span>
+          <input id="objective-search" type="search" placeholder="Квест, описание, zone ID" autocomplete="off">
+        </label>
+        <label class="select-field">
+          <span>Статус</span>
+          <select id="objective-status">
+            <option value="all">Все статусы</option>
+            <option value="game_current">Tarkov.dev ↔ игра</option>
+            <option value="game_spt">Восстановлено через SPT ID</option>
+            <option value="game_derived">Строго выведено</option>
+            <option value="tdev_possible">Possible locations</option>
+            <option value="rule_only">Без зонального триггера</option>
+            <option value="unresolved">Не разрешено</option>
+          </select>
+        </label>
+        <label class="select-field">
+          <span>Область</span>
+          <select id="objective-scope">
+            <option value="shoreline">Цели на Берегу</option>
+            <option value="all">Все цели этих квестов</option>
+          </select>
+        </label>
+        <output id="objective-count" class="result-count" aria-live="polite"></output>
+      </div>
+      <div class="legend" aria-label="Легенда статусов">
+        <span class="evidence evidence--exact">Текущая игра</span>
+        <span class="evidence evidence--restored">Восстановлено</span>
+        <span class="evidence evidence--derived">Строго выведено</span>
+        <span class="evidence evidence--neutral">Триггер не нужен</span>
+      </div>
+      <div class="table-wrap table-wrap--wide">
+        <table id="objectives-table">
+          <thead><tr>
+            <th>Квест и цель</th><th>Тип / карта</th><th>Tarkov.dev сейчас</th><th>Текущая игра</th><th>Снимок Raidex</th><th>Вердикт</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section shell" id="game-only">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">TABLE 03</div>
+          <h2>Триггеры текущей игры без уверенной связи с квестом</h2>
+        </div>
+        <p>Это не «ошибки». Среди них сезонные и сюжетные заготовки, старые неактивные зоны и квесты, которых нет в публичном каталоге. Они публикуются отдельно, без угадывания.</p>
+      </div>
+      <div class="toolbar">
+        <label class="search-field">
+          <span>Поиск по trigger ID</span>
+          <input id="trigger-search" type="search" placeholder="Например, event_ или shoreline_" autocomplete="off">
+        </label>
+        <label class="select-field">
+          <span>Семейство</span>
+          <select id="trigger-family">
+            <option value="all">Все</option>
+            <option value="quest">Quest-like</option>
+            <option value="event">Event</option>
+            <option value="achievement">Achievement</option>
+            <option value="transit">Transit</option>
+            <option value="extract">Extract</option>
+          </select>
+        </label>
+        <output id="trigger-count" class="result-count" aria-live="polite"></output>
+      </div>
+      <div class="table-wrap">
+        <table id="triggers-table">
+          <thead><tr><th>Trigger ID</th><th>Тип</th><th>Семейство</th><th>Части</th><th>Координаты</th><th>Active</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section shell" id="method">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">PROVENANCE</div>
+          <h2>Как получен результат</h2>
+        </div>
+        <p>Никакого nearest-neighbour «на глаз» в основном результате. Каждый восстановленный ID должен существовать в текущей сцене игры.</p>
+      </div>
+      <div class="method-grid">
+        <ol class="pipeline" id="method-list"></ol>
+        <div class="source-ledger" id="source-ledger"></div>
+      </div>
+      <div class="limitations">
+        <h3>Что этот тест не доказывает</h3>
+        <p>Unity-сцена знает точную геометрию триггера, но не содержит полного актуального серверного каталога заданий. SPT заморожен на старой версии EFT и здесь используется только как ID-мост. 51 оставшийся trigger ID нельзя автоматически приписывать квестам без нового независимого ключа.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell footer__inner">
+      <span>Raidex · Shoreline quest geometry audit</span>
+      <span id="footer-build">—</span>
+    </div>
+  </footer>
+
+  <noscript><div class="noscript">Для фильтрации подробных таблиц нужен JavaScript. Исходные данные доступны в <a href="data/report.json">report.json</a>.</div></noscript>
+  <script src="app.js" defer></script>
+</body>
+</html>
