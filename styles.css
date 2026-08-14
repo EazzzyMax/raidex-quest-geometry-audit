@@ -10,9 +10,7 @@
   --line-strong: #525a4e;
   --orange: #ef7f2d;
   --green: #8bbd62;
-  --yellow: #d6b65e;
   --red: #db6d5d;
-  --cyan: #66b9c7;
   --radius: 2px;
   font-family: "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif;
   font-size: 16px;
@@ -77,10 +75,8 @@ h3 { font-size: 24px; }
 .metric:last-child { border-right: 1px solid var(--line); }
 .metric strong { display: block; font: 800 35px/1 "Bahnschrift Condensed", sans-serif; }
 .metric span { display: block; margin-top: 9px; color: var(--muted); font-size: 13px; line-height: 1.35; }
-.metric--alert strong { color: var(--yellow); }
-.metric--current strong { color: var(--cyan); }
-.metric--old strong { color: var(--yellow); }
-.metric--atlas strong { color: var(--green); }
+.metric--alert strong { color: var(--orange); }
+.metric--current strong, .metric--old strong, .metric--atlas strong { color: var(--ink); }
 
 .section { padding-block: 92px 0; scroll-margin-top: 72px; }
 .section-heading { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr); gap: 48px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
@@ -98,24 +94,22 @@ h3 { font-size: 24px; }
 .source-card__header { min-height: 78px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .source-card__header h3 { max-width: 14ch; }
 .source-card__score { margin-top: 22px; }
-.source-card__score strong { display: block; font: 800 46px/1 "Bahnschrift Condensed", sans-serif; }
+.source-card__score strong { display: block; color: var(--ink); font: 800 46px/1 "Bahnschrift Condensed", sans-serif; }
 .source-card__score span { display: block; margin-top: 8px; color: var(--ink-2); font-size: 14px; }
-.source-card--current .source-card__score strong { color: var(--cyan); }
-.source-card--old .source-card__score strong { color: var(--yellow); }
-.source-card--atlas .source-card__score strong { color: var(--green); }
 .coverage-track { height: 8px; margin-top: 22px; overflow: hidden; background: #090b09; border: 1px solid var(--line); }
 .coverage-track span { display: block; height: 100%; background: currentColor; }
-.source-card--current .coverage-track { color: var(--cyan); }
-.source-card--old .coverage-track { color: var(--yellow); }
-.source-card--atlas .coverage-track { color: var(--green); }
+.source-card--current .coverage-track,
+.source-card--old .coverage-track,
+.source-card--atlas .coverage-track { color: var(--orange); }
 .source-card__facts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 18px; margin: 24px 0 0; padding-top: 22px; border-top: 1px solid var(--line); }
 .source-card__facts dt { color: var(--muted); font-size: 13px; }
 .source-card__facts dd { margin: 0; color: var(--ink); font: 700 13px/1.35 "Cascadia Mono", monospace; text-align: right; }
 
 .evidence { display: inline-flex; align-items: center; width: fit-content; min-height: 28px; border: 1px solid currentColor; padding: 4px 8px; font: 700 12px/1.2 "Cascadia Mono", monospace; }
-.evidence--current { color: var(--cyan); }
-.evidence--old { color: var(--yellow); }
-.evidence--atlas, .evidence--complete { color: var(--green); }
+.evidence--current,
+.evidence--old,
+.evidence--atlas,
+.evidence--complete { color: var(--green); }
 .evidence--partial { color: var(--orange); }
 .evidence--missing { color: var(--red); }
 .evidence--neutral { color: var(--muted); }
@@ -133,7 +127,13 @@ h3 { font-size: 24px; }
 .search-field input, .select-field select { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 0; padding: 0 12px; color: var(--ink); background: var(--bg); outline: none; }
 .search-field input:focus, .select-field select:focus { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange); }
 .result-count { align-self: center; justify-self: end; color: var(--ink-2); font: 13px/1.4 "Cascadia Mono", monospace; white-space: nowrap; }
-.legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.status-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; min-height: 52px; padding: 12px 16px; border: 1px solid var(--line); border-top: 0; color: var(--ink-2); background: #111411; font-size: 13px; }
+.status-legend__title { color: var(--muted); }
+.status-legend__item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.status-swatch { width: 11px; height: 11px; border: 1px solid currentColor; background: currentColor; }
+.status-swatch--complete { color: var(--green); }
+.status-swatch--partial { color: var(--orange); }
+.status-swatch--missing { color: var(--red); }
 
 .table-wrap { overflow: auto; border: 1px solid var(--line); border-top: 0; background: var(--raised); }
 .table-wrap--wide table { min-width: 1320px; }
@@ -150,14 +150,15 @@ tbody tr:last-child td { border-bottom: 0; }
 .coord + .coord { margin-top: 2px; }
 .empty { color: #676c65; }
 .delta { display: inline-block; margin-top: 7px; color: var(--green); font: 11px/1.3 "Cascadia Mono", monospace; }
-.delta--warn { color: var(--yellow); }
-.derivation { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); color: var(--cyan); font-size: 12px; }
+.delta--warn { color: var(--orange); }
+.derivation { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line); color: var(--ink-2); font-size: 12px; }
 .status-stack { display: grid; gap: 8px; }
-.recovered { color: var(--yellow); }
+.recovered { color: var(--ink-2); }
 .missing-text { color: var(--red); }
 .yes { color: var(--green); }
 .no { color: var(--muted); }
-.table-link { color: var(--cyan); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.table-link { color: var(--ink-2); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.table-link:hover { color: var(--ink); }
 
 .method-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 36px; padding-top: 32px; }
 .pipeline { margin: 0; padding: 0; counter-reset: step; list-style: none; }
@@ -170,7 +171,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .source-row:last-child { border-bottom: 0; }
 .source-row strong { display: block; color: var(--ink); }
 .source-row span, .source-row a { display: block; margin-top: 7px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.source-row a:hover { color: var(--cyan); }
+.source-row a:hover { color: var(--ink); }
 .limitations { margin-top: 28px; padding: 26px; border: 1px solid var(--line); background: var(--data); }
 .limitations p { max-width: 90ch; margin: 12px 0 0; color: var(--ink-2); line-height: 1.55; }
 

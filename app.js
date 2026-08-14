@@ -112,7 +112,7 @@ function renderSummary(data) {
 function sourceCard(kind, title, subtitle, source, total) {
   const article = node("article", `source-card source-card--${kind}`);
   const header = node("div", "source-card__header");
-  header.append(node("h3", "", title), evidence(kind, subtitle));
+  header.append(node("h3", "", title), evidence("neutral", subtitle));
   const score = node("div", "source-card__score");
   score.append(
     node("strong", "", `${source.objectivesWithCoordinates} / ${total}`),
@@ -260,7 +260,6 @@ function sourceObjectiveCell(source, kind, deltas = []) {
 
 function patternEvidence(row) {
   if (row.pattern === "all_three") return evidence("complete", row.patternLabel);
-  if (row.pattern === "old_only") return evidence("old", row.patternLabel);
   if (row.pattern === "none") return evidence("missing", row.patternLabel);
   return evidence("partial", row.patternLabel);
 }

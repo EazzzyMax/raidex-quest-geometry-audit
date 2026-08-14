@@ -14,13 +14,11 @@ An evidence dossier from Raidex: dark, compact, map-aware, but readable for a lo
 - Muted text: `#8f938a`
 - Border: `#353b33`
 - Raidex orange: `#ef7f2d`
-- Current Tarkov.dev evidence: `#66b9c7`
-- Historical backup evidence: `#d6b65e`
-- Fresh Atlas scene evidence: `#8bbd62`
-- Missing/conflict: `#db6d5d`
-- Informational/game-only: `#66b9c7`
+- Raidex emphasis and partial coverage: `#ef7f2d`
+- Complete coordinate coverage: `#8bbd62`
+- Missing coordinates: `#db6d5d`
 
-Color is restrained: orange establishes Raidex identity; green/yellow/red/cyan are reserved for evidence semantics.
+Source identity is communicated by column headings, never by color. The only data colors are green for complete/present, orange for partial/mixed, and red for missing; a visible legend repeats this rule above both comparison tables.
 
 ## Typography
 

@@ -89,6 +89,12 @@
         </label>
         <output id="task-count" class="result-count" aria-live="polite"></output>
       </div>
+      <div class="status-legend" aria-label="Легенда полноты данных">
+        <span class="status-legend__title">Одинаково для всех источников:</span>
+        <span class="status-legend__item"><i class="status-swatch status-swatch--complete" aria-hidden="true"></i>Все цели с координатами</span>
+        <span class="status-legend__item"><i class="status-swatch status-swatch--partial" aria-hidden="true"></i>Часть целей с координатами</span>
+        <span class="status-legend__item"><i class="status-swatch status-swatch--missing" aria-hidden="true"></i>Координат нет</span>
+      </div>
       <div class="table-wrap">
         <table id="tasks-table">
           <thead><tr>
@@ -125,11 +131,11 @@
         </label>
         <output id="objective-count" class="result-count" aria-live="polite"></output>
       </div>
-      <div class="legend" aria-label="Легенда источников">
-        <span class="evidence evidence--current">Новая Tarkov.dev</span>
-        <span class="evidence evidence--old">Старая база</span>
-        <span class="evidence evidence--atlas">Atlas current game</span>
-        <span class="evidence evidence--missing">Нет координат</span>
+      <div class="status-legend" aria-label="Легенда полноты данных">
+        <span class="status-legend__title">Одинаково для всех источников:</span>
+        <span class="status-legend__item"><i class="status-swatch status-swatch--complete" aria-hidden="true"></i>Есть координаты</span>
+        <span class="status-legend__item"><i class="status-swatch status-swatch--missing" aria-hidden="true"></i>Координат нет</span>
+        <span class="status-legend__item"><i class="status-swatch status-swatch--partial" aria-hidden="true"></i>Источники покрывают цель не одинаково</span>
       </div>
       <div class="table-wrap table-wrap--wide">
         <table id="objectives-table">
